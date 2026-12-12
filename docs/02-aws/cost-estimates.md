@@ -1,0 +1,61 @@
+# Cost Estimates
+
+Status: proposal v0.1. Date checked: 2026-12-11.
+
+This document records verified facts and cost drivers. It does not state dollar totals for services where I did not retrieve a current price. Fill the "unit price" column from the AWS Pricing Calculator for the chosen region before committing.
+
+## 1. What the Amplify Free Tier does and does not cover
+
+- Amplify pricing page: the Basic plan is free, includes up to 25 apps and 2 backends, and "you are never billed for Amplify on Basic". When an allowance runs out, that part pauses until the next month.
+- The same page states that other AWS services used by an app, such as S3 or Bedrock, bill at their own rates.
+- EC2, Bedrock, API Gateway, Secrets Manager, KMS and CloudWatch are therefore not covered by Amplify Basic.
+- Separate from Amplify, a new AWS account on the Free plan receives up to $200 in credits over 6 months (an initial $100, plus up to $100 for exploring services). The account closes after 6 months or when credits run out, whichever comes first, unless upgraded to the Paid plan. The free-tier page lists EC2, S3, DynamoDB and Bedrock as available on the Free plan.
+
+## 2. Open concern: how the Basic plan maps to the Gen 2 backend
+
+The current Amplify pricing page describes backend capacity in BCUs (Backend Capacity Units) and says the backend covers "your PostgreSQL database, data API, and authentication". The Basic backend allowance is 100 BCU-hours per backend, and the backend sleeps after 5 minutes without traffic. This design uses the Gen 2 model with Cognito, AppSync and DynamoDB, and extra Lambda and API Gateway resources. I could not confirm from the pages I read whether those resources fall under the Basic allowance or bill separately.
+
+Action before step 1 of the deployment sequence: confirm with the hackathon rules and the Amplify console what "Amplify Free Tier" means for this stack, and record the answer in the decision log. Other Basic plan risks: content delivery pauses at the allowance, so the public URL would stop serving until the next month. Notifications arrive at 50, 80 and 100 percent.
+
+## 3. Cost drivers and estimation method
+
+| Service | Billing dimension | Expected MVP volume (assumption) | Unit price | Notes |
+|---|---|---|---|---|
+| Amplify Hosting and backend | Plan allowances (Basic: free) | Low traffic, judging period | $0 on Basic | See section 2. |
+| EC2 instance | Instance hours, EBS volume, public IPv4 | One instance. Hours depend on stop and start discipline. | Verify | Largest fixed cost. Stop outside development, demo and judging. Instance size depends on OpenClaw sizing, a small general-purpose size is a starting assumption, not a measurement. |
+| Public IPv4 address | Hourly while allocated | One | Verify | Billed as a public IPv4 address. |
+| Bedrock | Input and output tokens per model | Hundreds of tool-using conversations during testing and demo | Verify per model | Choose the model by cost and tool-use quality. Cap max tokens. Dominant variable cost. |
+| Lambda | Requests, GB-seconds | Thousands of calls | Verify | Likely within the Lambda free allowance. Confirm. |
+| API Gateway HTTP API | Per million requests | Thousands of calls | Verify | New-account free allowances are time limited. Do not assume. |
+| AppSync | Operations and connection minutes | Low | Verify | |
+| DynamoDB | On-demand read and write units, storage | Low | Verify | |
+| Secrets Manager | $0.40 per secret per month plus API calls (per Secrets Manager pricing page) | One to three secrets | $0.40 per secret per month | Cache the secret inside the Lambda execution environment to limit API calls. |
+| KMS | Per key per month plus requests | One HMAC key | Verify | Fallback: signing secret in Secrets Manager. |
+| CloudWatch Logs | Ingestion and storage | Low with short retention | Verify | Avoid verbose logging. |
+| S3 (optional) | Storage and requests | Small | Verify | |
+| Data transfer | Out to the internet | Low | Verify | |
+
+## 4. Cost controls
+
+1. Create an AWS Budgets alert before deploying anything.
+2. Stop the EC2 instance when not testing, demoing or being judged.
+3. Short CloudWatch retention, no debug logging in `main`.
+4. Cap Bedrock output tokens, use the smallest model that handles the three scenarios.
+5. Reserved concurrency limit on the gateway Lambda to bound abuse cost.
+6. No NAT Gateway, no WAF, no VPC endpoints, no Step Functions in the MVP.
+7. Review the Billing console for each service after the first day.
+
+## 5. Sources
+
+| Source | URL | Status | Used for |
+|---|---|---|---|
+| Amplify pricing | https://aws.amazon.com/amplify/pricing/ | Read 2026-12-11 | Basic plan, BCUs, pause behavior, other services bill separately |
+| Secrets Manager pricing | https://aws.amazon.com/secrets-manager/pricing/ | Read 2026-12-11 | $0.40 per secret per month, free-tier credits |
+| AWS Free Tier | https://aws.amazon.com/free/ | Read 2026-12-11 | $200 credits, Free plan limits, services listed |
+| AWS Pricing Calculator | https://calculator.aws/ | Not used yet | Unit prices for the rows marked Verify |
+| Lambda, API Gateway, AppSync, DynamoDB, EC2, Bedrock, KMS, CloudWatch pricing pages | https://aws.amazon.com/{lambda,api-gateway,appsync,dynamodb,ec2,bedrock,kms,cloudwatch}/pricing/ | Not read | Unit prices, to verify |
+| API Gateway and Lambda quotas | https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html | Not read | The 30 s HTTP API integration timeout, to verify |
+| EC2 IMDS configuration | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html | Not read | IMDSv2 and hop limit settings, to verify |
+| Amplify Gen 2 documentation | https://docs.amplify.aws/ | Not read | Custom resources, function access to Data, to verify |
+
+Technical statements in this document set that rely on sources marked "Not read" come from general knowledge of the services and must be checked before the corresponding deployment step.

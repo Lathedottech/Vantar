@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+.amplify/
+
+# Environment files (placeholders belong in .env.example)
+.env
+.env.*
+!.env.example
+
+# Keys and certificates
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Logs and OS files
+*.log
+.DS_Store

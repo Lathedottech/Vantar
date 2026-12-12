@@ -51,4 +51,4 @@ One fact has one home. Link instead of copying. Decisions with lasting effect be
 
 ## License
 
-The repository license is not yet chosen (open decision). Do not add third-party code until it is.
+The repository is licensed under the [Apache License 2.0](LICENSE). Contributions are submitted under the same license (section 5 of the license). Check that any third-party code you add is compatible with it, and keep its notices.

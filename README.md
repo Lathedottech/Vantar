@@ -13,6 +13,7 @@ It evaluates identity, context, permissions and tool integrity before protected 
 
 <p>
   <img alt="Hackathon: AWS Amplify Your Ideas" src="https://img.shields.io/badge/Hackathon-AWS%20Amplify%20Your%20Ideas-b86e00?labelColor=1f2328" />
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-2f6feb?labelColor=1f2328" /></a>
   <img alt="Platform: AWS Amplify (planned)" src="https://img.shields.io/badge/Platform-AWS%20Amplify%20(planned)-5b4bd5?labelColor=1f2328" />
   <img alt="Language: TypeScript (planned)" src="https://img.shields.io/badge/Language-TypeScript%20(planned)-3178c6?labelColor=1f2328" />
   <img alt="Status: design phase" src="https://img.shields.io/badge/Status-design%20phase-6e7781?labelColor=1f2328" />
@@ -233,4 +234,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [coding standards](docs/05-engineering/c
 
 ## License
 
-_No `LICENSE` file exists yet. The repository license has not been chosen._
+Vantar is licensed under the [Apache License 2.0](LICENSE).

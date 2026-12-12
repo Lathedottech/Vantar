@@ -132,7 +132,7 @@ Recommended `.gitignore` entries: `node_modules/`, `dist/`, `.env`, `.env.*` (bu
 - High and critical advisories block merges. A suppression needs a dated comment and an owner.
 - Production dependencies in `policy-engine`, `authority-engine` and the grant code are limited to the schema validator and standard library.
 - The Microsoft Graph SDK or an HTTP client for Graph is allowed only in `services/execution-adapters/*`.
-- Check licenses against the repository license once it is chosen (open decision).
+- Check licenses against the repository license (Apache-2.0).
 
 Candidates (not installed): `typescript`, `eslint` with `typescript-eslint`, `prettier`, `vitest`, `fast-check`, `ajv`, `json-schema-to-typescript`, `@modelcontextprotocol/sdk` (client for protocol tests), `aws-sdk-client-mock`, `msw` or a local mock server for Graph, `gitleaks` (secret scan), `osv-scanner` or `npm audit`, `playwright` (small UI smoke set).
 

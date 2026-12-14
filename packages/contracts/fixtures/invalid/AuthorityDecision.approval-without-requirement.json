@@ -1,0 +1,18 @@
+{
+  "decision": "REQUIRE_APPROVAL",
+  "effectiveAuthority": [
+    {
+      "resource": "device:md-ACME-LT-0042",
+      "operation": "intune.device.wipe"
+    }
+  ],
+  "requestId": "req-0002",
+  "policyVersion": "policy-2025.06.0",
+  "reasons": [
+    {
+      "policyId": "POL-destructive-actions",
+      "message": "Destructive operation requires human approval",
+      "ruleId": "R-wipe-needs-approval"
+    }
+  ]
+}

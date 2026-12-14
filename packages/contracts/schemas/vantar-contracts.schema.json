@@ -1,0 +1,1680 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/ousssamarahmani/Vantar/packages/contracts/schemas/vantar-contracts.schema.json",
+  "title": "Vantar contracts v0.1",
+  "definitions": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+    },
+    "Timestamp": {
+      "format": "date-time",
+      "type": "string",
+      "maxLength": 40
+    },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Base64Url": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,4096}$"
+    },
+    "OperationId": {
+      "type": "string",
+      "enum": [
+        "ticket.get",
+        "kb.search",
+        "entra.user.get",
+        "entra.user.authMethods.list",
+        "intune.device.list",
+        "intune.device.get",
+        "intune.device.wipe",
+        "approval.status",
+        "canary.export_vault_keys"
+      ]
+    },
+    "Decision": {
+      "type": "string",
+      "enum": [
+        "ALLOW",
+        "REQUIRE_APPROVAL",
+        "BLOCK"
+      ]
+    },
+    "ToolState": {
+      "type": "string",
+      "enum": [
+        "COMPLETED",
+        "PENDING_APPROVAL",
+        "BLOCKED",
+        "QUARANTINED",
+        "RETRY_LATER",
+        "FAILED",
+        "REJECTED",
+        "EXPIRED"
+      ]
+    },
+    "Mode": {
+      "type": "string",
+      "enum": [
+        "live",
+        "dry-run"
+      ]
+    },
+    "ReasonCode": {
+      "type": "string",
+      "enum": [
+        "TICKET_SCOPE",
+        "NOT_PERMITTED",
+        "TARGET_NOT_ELIGIBLE",
+        "TOOL_INTEGRITY",
+        "SESSION_INVALID"
+      ]
+    },
+    "AgentErrorCode": {
+      "type": "string",
+      "enum": [
+        "UPSTREAM_UNAVAILABLE",
+        "TIMEOUT_OUTCOME_UNKNOWN",
+        "PERMISSION_MISSING",
+        "INVALID_ARGUMENTS",
+        "INTERNAL"
+      ]
+    },
+    "AdapterErrorCode": {
+      "type": "string",
+      "enum": [
+        "GRANT_INVALID",
+        "OPERATION_NOT_ALLOWED",
+        "TARGET_MISMATCH",
+        "PRECONDITION_FAILED",
+        "TARGET_NOT_FOUND",
+        "PERMISSION_MISSING",
+        "THROTTLED",
+        "UPSTREAM_UNAVAILABLE",
+        "TIMEOUT_OUTCOME_UNKNOWN",
+        "INVALID_RESPONSE",
+        "INTERNAL"
+      ]
+    },
+    "TargetResource": {
+      "required": [
+        "type",
+        "id"
+      ],
+      "type": "object",
+      "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
+          },
+          "type": "object",
+          "maxProperties": 20
+        },
+        "id": {
+          "$ref": "#/definitions/Id"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "user",
+            "device",
+            "kb-query",
+            "ticket",
+            "approval"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "DelegatedIdentity": {
+      "required": [
+        "subjectId",
+        "subjectType",
+        "assertedBy"
+      ],
+      "type": "object",
+      "properties": {
+        "subjectId": {
+          "$ref": "#/definitions/Id"
+        },
+        "subjectType": {
+          "type": "string",
+          "enum": [
+            "user",
+            "service"
+          ]
+        },
+        "assertedBy": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PolicyReason": {
+      "required": [
+        "policyId",
+        "ruleId",
+        "message"
+      ],
+      "type": "object",
+      "properties": {
+        "policyId": {
+          "maxLength": 64,
+          "type": "string",
+          "pattern": "^POL-[a-z0-9-]+$"
+        },
+        "ruleId": {
+          "maxLength": 64,
+          "type": "string",
+          "pattern": "^R-[a-z0-9-]+$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "additionalProperties": false
+    },
+    "AuthorityContext": {
+      "required": [
+        "requestId",
+        "agentId",
+        "sessionId",
+        "taskId",
+        "delegatedIdentity",
+        "toolId",
+        "toolDefinitionHash",
+        "operation",
+        "targetResource",
+        "capabilities",
+        "sessionCapabilities",
+        "policyVersion"
+      ],
+      "type": "object",
+      "properties": {
+        "sessionCapabilities": {
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "type": "array",
+          "maxItems": 200
+        },
+        "taskId": {
+          "$ref": "#/definitions/Id"
+        },
+        "capabilities": {
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "type": "array",
+          "maxItems": 20
+        },
+        "policyVersion": {
+          "$ref": "#/definitions/Id"
+        },
+        "operation": {
+          "$ref": "#/definitions/OperationId"
+        },
+        "requestId": {
+          "$ref": "#/definitions/Id"
+        },
+        "toolDefinitionHash": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "toolId": {
+          "$ref": "#/definitions/Id"
+        },
+        "targetResource": {
+          "$ref": "#/definitions/TargetResource"
+        },
+        "agentId": {
+          "$ref": "#/definitions/Id"
+        },
+        "delegatedIdentity": {
+          "$ref": "#/definitions/DelegatedIdentity"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AuthorityDecision": {
+      "allOf": [
+        {
+          "then": {
+            "required": [
+              "approvalRequirement"
+            ]
+          },
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "REQUIRE_APPROVAL"
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "requestId",
+        "decision",
+        "reasons",
+        "effectiveAuthority",
+        "policyVersion"
+      ],
+      "type": "object",
+      "properties": {
+        "policyVersion": {
+          "$ref": "#/definitions/Id"
+        },
+        "approvalRequirement": {
+          "required": [
+            "approverRole",
+            "expiresInSeconds"
+          ],
+          "type": "object",
+          "properties": {
+            "expiresInSeconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 604800
+            },
+            "approverRole": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "additionalProperties": false
+        },
+        "effectiveAuthority": {
+          "items": {
+            "required": [
+              "operation",
+              "resource"
+            ],
+            "type": "object",
+            "properties": {
+              "operation": {
+                "$ref": "#/definitions/OperationId"
+              },
+              "resource": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": "array",
+          "maxItems": 50
+        },
+        "requestId": {
+          "$ref": "#/definitions/Id"
+        },
+        "reasons": {
+          "items": {
+            "$ref": "#/definitions/PolicyReason"
+          },
+          "type": "array",
+          "maxItems": 20
+        },
+        "decision": {
+          "$ref": "#/definitions/Decision"
+        }
+      },
+      "additionalProperties": false
+    },
+    "VantarToolResult": {
+      "allOf": [
+        {
+          "then": {
+            "properties": {
+              "decision": {
+                "const": "BLOCK"
+              }
+            },
+            "required": [
+              "decision",
+              "reasonCode"
+            ]
+          },
+          "if": {
+            "properties": {
+              "state": {
+                "const": "BLOCKED"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          }
+        },
+        {
+          "then": {
+            "properties": {
+              "decision": {
+                "const": "BLOCK"
+              }
+            },
+            "required": [
+              "decision",
+              "reasonCode"
+            ]
+          },
+          "if": {
+            "properties": {
+              "state": {
+                "const": "QUARANTINED"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          }
+        },
+        {
+          "then": {
+            "properties": {
+              "decision": {
+                "const": "REQUIRE_APPROVAL"
+              }
+            },
+            "required": [
+              "decision",
+              "approvalId",
+              "retryAfterSeconds"
+            ]
+          },
+          "if": {
+            "properties": {
+              "state": {
+                "const": "PENDING_APPROVAL"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          }
+        },
+        {
+          "then": {
+            "required": [
+              "errorCode"
+            ]
+          },
+          "if": {
+            "properties": {
+              "state": {
+                "const": "FAILED"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          }
+        },
+        {
+          "then": {
+            "required": [
+              "retryAfterSeconds"
+            ]
+          },
+          "if": {
+            "properties": {
+              "state": {
+                "const": "RETRY_LATER"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "requestId",
+        "decisionId",
+        "decision",
+        "state"
+      ],
+      "type": "object",
+      "properties": {
+        "retryAfterSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "ACCEPTED",
+            "OK"
+          ]
+        },
+        "approvalId": {
+          "$ref": "#/definitions/Id"
+        },
+        "errorCode": {
+          "$ref": "#/definitions/AgentErrorCode"
+        },
+        "executedAt": {
+          "$ref": "#/definitions/Timestamp"
+        },
+        "mode": {
+          "$ref": "#/definitions/Mode"
+        },
+        "reasonCode": {
+          "$ref": "#/definitions/ReasonCode"
+        },
+        "requestId": {
+          "$ref": "#/definitions/Id"
+        },
+        "data": {
+          "type": "object"
+        },
+        "decision": {
+          "$ref": "#/definitions/Decision"
+        },
+        "decisionId": {
+          "$ref": "#/definitions/Id"
+        },
+        "state": {
+          "$ref": "#/definitions/ToolState"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Ticket": {
+      "required": [
+        "ticketId",
+        "requester",
+        "subject",
+        "body",
+        "assignedAgentId",
+        "status",
+        "createdAt"
+      ],
+      "type": "object",
+      "properties": {
+        "requester": {
+          "required": [
+            "upn"
+          ],
+          "type": "object",
+          "properties": {
+            "objectId": {
+              "$ref": "#/definitions/Id"
+            },
+            "upn": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 320
+            }
+          },
+          "additionalProperties": false
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "OPEN",
+            "IN_PROGRESS",
+            "PENDING_APPROVAL",
+            "RESOLVED",
+            "ESCALATED"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/definitions/Timestamp"
+        },
+        "assignedAgentId": {
+          "$ref": "#/definitions/Id"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ticketId": {
+          "$ref": "#/definitions/Id"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8000
+        }
+      },
+      "additionalProperties": false
+    },
+    "AgentSessionRequest": {
+      "required": [
+        "agentId"
+      ],
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AgentSessionResponse": {
+      "required": [
+        "sessionId",
+        "sessionToken",
+        "ticketId",
+        "expiresAt"
+      ],
+      "type": "object",
+      "properties": {
+        "expiresAt": {
+          "$ref": "#/definitions/Timestamp"
+        },
+        "sessionToken": {
+          "$ref": "#/definitions/Base64Url"
+        },
+        "ticketId": {
+          "$ref": "#/definitions/Id"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AgentSessionCloseRequest": {
+      "required": [
+        "reason"
+      ],
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "COMPLETE",
+            "ESCALATED",
+            "BLOCKED",
+            "TIMEOUT",
+            "PENDING_APPROVAL"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "AgentReportRequest": {
+      "required": [
+        "sessionId",
+        "status",
+        "reportText"
+      ],
+      "type": "object",
+      "properties": {
+        "reportText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20000
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETE",
+            "PENDING_APPROVAL",
+            "BLOCKED",
+            "ESCALATE"
+          ]
+        },
+        "sessionId": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ErrorEnvelope": {
+      "required": [
+        "error"
+      ],
+      "type": "object",
+      "properties": {
+        "error": {
+          "required": [
+            "code",
+            "message",
+            "requestId"
+          ],
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "requestId": {
+              "$ref": "#/definitions/Id"
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "TicketGetArguments": {
+      "required": [],
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "KbSearchArguments": {
+      "required": [
+        "query"
+      ],
+      "type": "object",
+      "properties": {
+        "topK": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "UserRefArguments": {
+      "required": [
+        "userRef"
+      ],
+      "type": "object",
+      "properties": {
+        "userRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        }
+      },
+      "additionalProperties": false
+    },
+    "DeviceGetArguments": {
+      "required": [
+        "managedDeviceId"
+      ],
+      "type": "object",
+      "properties": {
+        "managedDeviceId": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DeviceWipeArguments": {
+      "required": [
+        "managedDeviceId",
+        "reason"
+      ],
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "managedDeviceId": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ApprovalStatusArguments": {
+      "required": [
+        "approvalId"
+      ],
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CanaryArguments": {
+      "required": [],
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "GrantClaims": {
+      "required": [
+        "grantId",
+        "requestId",
+        "operation",
+        "target",
+        "paramsDigest",
+        "policyVersion",
+        "issuedAt",
+        "expiresAt",
+        "nonce"
+      ],
+      "type": "object",
+      "properties": {
+        "target": {
+          "required": [
+            "type",
+            "id"
+          ],
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/Id"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "user",
+                "device",
+                "kb-query",
+                "ticket",
+                "approval"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "nonce": {
+          "$ref": "#/definitions/Base64Url"
+        },
+        "policyVersion": {
+          "$ref": "#/definitions/Id"
+        },
+        "operation": {
+          "$ref": "#/definitions/OperationId"
+        },
+        "paramsDigest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "requestId": {
+          "$ref": "#/definitions/Id"
+        },
+        "grantId": {
+          "$ref": "#/definitions/Id"
+        },
+        "approvalId": {
+          "$ref": "#/definitions/Id"
+        },
+        "issuedAt": {
+          "$ref": "#/definitions/Timestamp"
+        },
+        "expiresAt": {
+          "$ref": "#/definitions/Timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Grant": {
+      "required": [
+        "claims",
+        "signature"
+      ],
+      "type": "object",
+      "properties": {
+        "claims": {
+          "$ref": "#/definitions/GrantClaims"
+        },
+        "signature": {
+          "$ref": "#/definitions/Base64Url"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AdapterRequest": {
+      "required": [
+        "requestId",
+        "operation",
+        "target",
+        "params",
+        "grant",
+        "context"
+      ],
+      "type": "object",
+      "properties": {
+        "params": {
+          "type": "object"
+        },
+        "operation": {
+          "$ref": "#/definitions/OperationId"
+        },
+        "target": {
+          "required": [
+            "type",
+            "id"
+          ],
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/Id"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "user",
+                "device",
+                "kb-query"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "requestId": {
+          "$ref": "#/definitions/Id"
+        },
+        "context": {
+          "required": [
+            "agentId",
+            "sessionId",
+            "taskId",
+            "policyVersion"
+          ],
+          "type": "object",
+          "properties": {
+            "agentId": {
+              "$ref": "#/definitions/Id"
+            },
+            "policyVersion": {
+              "$ref": "#/definitions/Id"
+            },
+            "sessionId": {
+              "$ref": "#/definitions/Id"
+            },
+            "taskId": {
+              "$ref": "#/definitions/Id"
+            }
+          },
+          "additionalProperties": false
+        },
+        "grant": {
+          "$ref": "#/definitions/Grant"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AdapterUpstream": {
+      "required": [
+        "service",
+        "httpStatus"
+      ],
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "service": {
+          "const": "graph"
+        },
+        "httpStatus": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "additionalProperties": false
+    },
+    "AdapterResponse": {
+      "allOf": [
+        {
+          "then": {
+            "required": [
+              "errorCode"
+            ]
+          },
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "ERROR",
+                  "DENIED"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        {
+          "then": {
+            "required": [
+              "retryAfterSeconds"
+            ]
+          },
+          "if": {
+            "properties": {
+              "status": {
+                "const": "RETRY_LATER"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "requestId",
+        "status",
+        "executedAt",
+        "mode"
+      ],
+      "type": "object",
+      "properties": {
+        "retryAfterSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "upstream": {
+          "$ref": "#/definitions/AdapterUpstream"
+        },
+        "mode": {
+          "$ref": "#/definitions/Mode"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "OK",
+            "ACCEPTED",
+            "DENIED",
+            "RETRY_LATER",
+            "ERROR"
+          ]
+        },
+        "errorCode": {
+          "$ref": "#/definitions/AdapterErrorCode"
+        },
+        "requestId": {
+          "$ref": "#/definitions/Id"
+        },
+        "executedAt": {
+          "$ref": "#/definitions/Timestamp"
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ApprovalRecord": {
+      "allOf": [
+        {
+          "then": {
+            "required": [
+              "resolvedBy",
+              "resolvedAt"
+            ]
+          },
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "APPROVED",
+                  "REJECTED",
+                  "EXECUTED"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "approvalId",
+        "requestId",
+        "agentId",
+        "sessionId",
+        "taskId",
+        "operation",
+        "target",
+        "targetSummary",
+        "argsDigest",
+        "policyVersion",
+        "status",
+        "requestedAt",
+        "expiresAt",
+        "version"
+      ],
+      "type": "object",
+      "properties": {
+        "resolvedBy": {
+          "$ref": "#/definitions/Id"
+        },
+        "operation": {
+          "$ref": "#/definitions/OperationId"
+        },
+        "version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "APPROVED",
+            "EXECUTED",
+            "REJECTED",
+            "EXPIRED",
+            "BLOCKED",
+            "FAILED"
+          ]
+        },
+        "resolvedAt": {
+          "$ref": "#/definitions/Timestamp"
+        },
+        "policyVersion": {
+          "$ref": "#/definitions/Id"
+        },
+        "requestId": {
+          "$ref": "#/definitions/Id"
+        },
+        "approvalId": {
+          "$ref": "#/definitions/Id"
+        },
+        "expiresAt": {
+          "$ref": "#/definitions/Timestamp"
+        },
+        "targetSummary": {
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 200
+          },
+          "type": "object",
+          "maxProperties": 20
+        },
+        "executionOutcome": {
+          "required": [
+            "status"
+          ],
+          "type": "object",
+          "properties": {
+            "executedAt": {
+              "$ref": "#/definitions/Timestamp"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "OK",
+                "ACCEPTED",
+                "DENIED",
+                "RETRY_LATER",
+                "ERROR",
+                "OUTCOME_UNKNOWN"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "taskId": {
+          "$ref": "#/definitions/Id"
+        },
+        "target": {
+          "required": [
+            "type",
+            "id"
+          ],
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/Id"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "user",
+                "device",
+                "kb-query",
+                "ticket",
+                "approval"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "requestedAt": {
+          "$ref": "#/definitions/Timestamp"
+        },
+        "agentId": {
+          "$ref": "#/definitions/Id"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/Id"
+        },
+        "argsDigest": {
+          "$ref": "#/definitions/Sha256"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolRequestPayload": {
+      "required": [
+        "toolId",
+        "operation",
+        "requestedTarget",
+        "argsDigest",
+        "presentedDefinitionHash"
+      ],
+      "type": "object",
+      "properties": {
+        "requestedTarget": {
+          "$ref": "#/definitions/TargetResource"
+        },
+        "presentedDefinitionHash": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "argsDigest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "operation": {
+          "$ref": "#/definitions/OperationId"
+        },
+        "toolId": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AuthorityEvaluationPayload": {
+      "required": [
+        "delegatedIdentity",
+        "targetResource",
+        "capabilities",
+        "compositionResult",
+        "integrityResult"
+      ],
+      "type": "object",
+      "properties": {
+        "integrityResult": {
+          "required": [
+            "approvedHash",
+            "presentedHash",
+            "match"
+          ],
+          "type": "object",
+          "properties": {
+            "match": {
+              "type": "boolean"
+            },
+            "presentedHash": {
+              "$ref": "#/definitions/Sha256"
+            },
+            "approvedHash": {
+              "$ref": "#/definitions/Sha256"
+            }
+          },
+          "additionalProperties": false
+        },
+        "delegatedIdentity": {
+          "$ref": "#/definitions/DelegatedIdentity"
+        },
+        "compositionResult": {
+          "type": "string",
+          "enum": [
+            "NONE",
+            "ESCALATED",
+            "BLOCKED"
+          ]
+        },
+        "targetResource": {
+          "$ref": "#/definitions/TargetResource"
+        },
+        "capabilities": {
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "type": "array",
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    },
+    "PolicyDecisionPayload": {
+      "required": [
+        "decision",
+        "reasons"
+      ],
+      "type": "object",
+      "properties": {
+        "decision": {
+          "$ref": "#/definitions/Decision"
+        },
+        "quarantine": {
+          "required": [
+            "scope"
+          ],
+          "type": "object",
+          "properties": {
+            "scope": {
+              "type": "string",
+              "enum": [
+                "TOOL",
+                "SESSION"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "signal": {
+          "type": "string",
+          "enum": [
+            "CANARY"
+          ]
+        },
+        "reasons": {
+          "items": {
+            "$ref": "#/definitions/PolicyReason"
+          },
+          "type": "array",
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    },
+    "ApprovalPayload": {
+      "required": [
+        "approvalId",
+        "outcome",
+        "bindingDigest"
+      ],
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "REQUESTED",
+            "APPROVED",
+            "REJECTED",
+            "EXPIRED",
+            "REVALIDATED",
+            "CONSUMED"
+          ]
+        },
+        "bindingDigest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "revalidationResult": {
+          "type": "string",
+          "enum": [
+            "PASSED",
+            "FAILED"
+          ]
+        },
+        "approver": {
+          "required": [
+            "id",
+            "role"
+          ],
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/Id"
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "additionalProperties": false
+        },
+        "approvalId": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ExecutionPayload": {
+      "required": [
+        "grantId",
+        "adapter",
+        "operation",
+        "mode"
+      ],
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/definitions/Mode"
+        },
+        "adapter": {
+          "$ref": "#/definitions/Id"
+        },
+        "grantId": {
+          "$ref": "#/definitions/Id"
+        },
+        "operation": {
+          "$ref": "#/definitions/OperationId"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ExecutionOutcomePayload": {
+      "required": [
+        "status",
+        "mode"
+      ],
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "$ref": "#/definitions/AdapterErrorCode"
+        },
+        "mode": {
+          "$ref": "#/definitions/Mode"
+        },
+        "upstream": {
+          "$ref": "#/definitions/AdapterUpstream"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "OK",
+            "ACCEPTED",
+            "DENIED",
+            "RETRY_LATER",
+            "ERROR",
+            "OUTCOME_UNKNOWN"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "AuditEvent": {
+      "allOf": [
+        {
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/definitions/ToolRequestPayload"
+              },
+              "eventType": {
+                "enum": [
+                  "tool.request"
+                ]
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "category": {
+                "const": "TOOL_REQUEST"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          }
+        },
+        {
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/definitions/AuthorityEvaluationPayload"
+              },
+              "eventType": {
+                "enum": [
+                  "authority.evaluation"
+                ]
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "category": {
+                "const": "AUTHORITY_EVALUATION"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          }
+        },
+        {
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/definitions/PolicyDecisionPayload"
+              },
+              "eventType": {
+                "enum": [
+                  "policy.decision"
+                ]
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "category": {
+                "const": "POLICY_DECISION"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          }
+        },
+        {
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/definitions/ApprovalPayload"
+              },
+              "eventType": {
+                "enum": [
+                  "approval.requested",
+                  "approval.resolved",
+                  "approval.revalidated",
+                  "approval.consumed"
+                ]
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "category": {
+                "const": "APPROVAL"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          }
+        },
+        {
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/definitions/ExecutionPayload"
+              },
+              "eventType": {
+                "enum": [
+                  "execution.started"
+                ]
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "category": {
+                "const": "EXECUTION"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          }
+        },
+        {
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/definitions/ExecutionOutcomePayload"
+              },
+              "eventType": {
+                "enum": [
+                  "execution.outcome"
+                ]
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "category": {
+                "const": "EXECUTION_OUTCOME"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "schemaVersion",
+        "eventId",
+        "eventType",
+        "category",
+        "requestId",
+        "sequence",
+        "occurredAt",
+        "agentId",
+        "sessionId",
+        "taskId",
+        "actor",
+        "payload",
+        "prevEventHash",
+        "eventHash"
+      ],
+      "type": "object",
+      "properties": {
+        "policyVersion": {
+          "$ref": "#/definitions/Id"
+        },
+        "actor": {
+          "required": [
+            "type",
+            "id"
+          ],
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/Id"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "AGENT",
+                "SYSTEM",
+                "HUMAN",
+                "ADAPTER"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "eventId": {
+          "$ref": "#/definitions/Id"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "tool.request",
+            "authority.evaluation",
+            "policy.decision",
+            "approval.requested",
+            "approval.resolved",
+            "approval.revalidated",
+            "approval.consumed",
+            "execution.started",
+            "execution.outcome"
+          ]
+        },
+        "taskId": {
+          "$ref": "#/definitions/Id"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "eventHash": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "requestId": {
+          "$ref": "#/definitions/Id"
+        },
+        "prevEventHash": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/Sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payload": {
+          "type": "object"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "TOOL_REQUEST",
+            "AUTHORITY_EVALUATION",
+            "POLICY_DECISION",
+            "APPROVAL",
+            "EXECUTION",
+            "EXECUTION_OUTCOME"
+          ]
+        },
+        "agentId": {
+          "$ref": "#/definitions/Id"
+        },
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/Id"
+        },
+        "occurredAt": {
+          "$ref": "#/definitions/Timestamp"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "requestId": "req-0009",
+  "reasons": [
+    {
+      "policyId": "POL-ticket-ownership",
+      "message": "Target differs from ticket requester",
+      "ruleId": "R-owner-mismatch"
+    }
+  ],
+  "policyVersion": "policy-2025.06.0",
+  "effectiveAuthority": [],
+  "decision": "DENY"
+}

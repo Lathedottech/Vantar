@@ -1,0 +1,7 @@
+{
+  "decision": "REQUIRE_APPROVAL",
+  "decisionId": "dec-0002",
+  "requestId": "req-0002",
+  "state": "PENDING_APPROVAL",
+  "retryAfterSeconds": 30
+}

@@ -1,0 +1,5 @@
+{
+  "policyId": "POL-ticket-ownership",
+  "message": "Target is not the ticket requester",
+  "ruleId": "R-owner-mismatch"
+}

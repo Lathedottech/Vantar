@@ -1,0 +1,14 @@
+{
+  "signal": "CANARY",
+  "reasons": [
+    {
+      "policyId": "POL-tool-integrity",
+      "message": "Presented hash differs from approved hash",
+      "ruleId": "R-hash-mismatch"
+    }
+  ],
+  "quarantine": {
+    "scope": "AGENT"
+  },
+  "decision": "BLOCK"
+}

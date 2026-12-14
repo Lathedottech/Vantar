@@ -1,0 +1,15 @@
+{
+  "capabilities": [
+    "device.wipe"
+  ],
+  "targetResource": {
+    "type": "device",
+    "id": "md-ACME-LT-0042"
+  },
+  "compositionResult": "NONE",
+  "delegatedIdentity": {
+    "subjectType": "user",
+    "assertedBy": "vantar-ticket-store",
+    "subjectId": "alex.wilber@acme.onmicrosoft.com"
+  }
+}

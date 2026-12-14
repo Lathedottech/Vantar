@@ -154,7 +154,7 @@ Run by a developer from a trusted machine and recorded in the test log. CI holds
 | INV-10 default deny, fail closed | SEC-01, SEC-02, SEC-14 |
 | INV-11 audit of every decision and execution | SEC-15 |
 
-`REQ-` ids are added to this table when A-001/A-002 creates them.
+Requirement ids (`REQ-`) and their tests are in [traceability](traceability.md) and the [requirements](../../.kiro/specs/runtime-authority/requirements.md).
 
 ## 10. CI/CD
 

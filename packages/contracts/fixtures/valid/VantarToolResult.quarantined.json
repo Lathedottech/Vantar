@@ -1,0 +1,7 @@
+{
+  "reasonCode": "TOOL_INTEGRITY",
+  "requestId": "req-0010",
+  "state": "QUARANTINED",
+  "decisionId": "dec-0010",
+  "decision": "BLOCK"
+}

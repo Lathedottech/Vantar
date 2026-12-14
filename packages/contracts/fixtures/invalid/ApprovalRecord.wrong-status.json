@@ -1,0 +1,23 @@
+{
+  "target": {
+    "type": "device",
+    "id": "md-ACME-LT-0042"
+  },
+  "version": 1,
+  "sessionId": "ses-0001",
+  "status": "DONE",
+  "requestId": "req-0002",
+  "requestedAt": "2025-06-01T09:05:00Z",
+  "taskId": "TCK-1001",
+  "argsDigest": "ac4a63c51f4a6ed4b0b3ea5a35831e6b136cabd15f3936f5f3e2819c77609645",
+  "approvalId": "apr-0001",
+  "agentId": "claw-sd-01",
+  "operation": "intune.device.wipe",
+  "targetSummary": {
+    "os": "Windows 11",
+    "deviceName": "ACME-LT-0042",
+    "owner": "alex.wilber@acme.onmicrosoft.com"
+  },
+  "expiresAt": "2025-06-01T09:20:00Z",
+  "policyVersion": "policy-2025.06.0"
+}

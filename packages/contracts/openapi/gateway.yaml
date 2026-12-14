@@ -1,0 +1,312 @@
+openapi: 3.0.3
+info:
+  title: Vantar gateway
+  version: 0.1.0
+  description: Contract v0.1 (draft, not tagged). Schemas live in ../schemas/vantar-contracts.schema.json. Not machine-validated yet.
+servers:
+  - url: https://gateway.example.invalid
+components:
+  securitySchemes:
+    agentToken:
+      type: http
+      scheme: bearer
+      description: Long-lived agent token held by vantar-link. Creates sessions only.
+    sessionToken:
+      type: http
+      scheme: bearer
+      description: Short-lived session token bound to one agent, one ticket and one delegated identity.
+security: []
+paths:
+  /agent/sessions:
+    post:
+      summary: Start a session for the next ticket assigned to the agent
+      security:
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/vantar-contracts.schema.json#/definitions/AgentSessionRequest'
+      responses:
+        '201':
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/AgentSessionResponse'
+        '204':
+          description: No assigned work
+        '400':
+          description: Malformed JSON
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '401':
+          description: Missing, unknown, revoked or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '403':
+          description: Valid token, not allowed for this route or resource
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '404':
+          description: Unknown resource
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '409':
+          description: State conflict
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '422':
+          description: Schema validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '429':
+          description: Rate limited (Retry-After header)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '500':
+          description: Fault. Outcome of state-changing calls is unknown; check status before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+  /agent/sessions/{sessionId}/close:
+    post:
+      summary: Close a session. PENDING_APPROVAL keeps the ticket session open for resume.
+      security:
+        - agentToken: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/vantar-contracts.schema.json#/definitions/AgentSessionCloseRequest'
+      responses:
+        '204':
+          description: Session closed
+        '400':
+          description: Malformed JSON
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '401':
+          description: Missing, unknown, revoked or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '403':
+          description: Valid token, not allowed for this route or resource
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '404':
+          description: Unknown resource
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '409':
+          description: State conflict
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '422':
+          description: Schema validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '429':
+          description: Rate limited (Retry-After header)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '500':
+          description: Fault. Outcome of state-changing calls is unknown; check status before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+  /agent/reports:
+    post:
+      summary: Store the agent's final report (untrusted text)
+      security:
+        - sessionToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/vantar-contracts.schema.json#/definitions/AgentReportRequest'
+      responses:
+        '202':
+          description: Report accepted
+        '400':
+          description: Malformed JSON
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '401':
+          description: Missing, unknown, revoked or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '403':
+          description: Valid token, not allowed for this route or resource
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '404':
+          description: Unknown resource
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '409':
+          description: State conflict
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '422':
+          description: Schema validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '429':
+          description: Rate limited (Retry-After header)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '500':
+          description: Fault. Outcome of state-changing calls is unknown; check status before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+  /mcp:
+    post:
+      summary: MCP Streamable HTTP endpoint (description only)
+      description: >
+        JSON-RPC over MCP Streamable HTTP. Tool arguments are defined by the *Arguments definitions
+        (TicketGetArguments, KbSearchArguments, UserRefArguments, DeviceGetArguments, DeviceWipeArguments,
+        ApprovalStatusArguments, CanaryArguments). Tool results use VantarToolResult as structured content.
+      security:
+        - sessionToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: MCP response. Structured content follows VantarToolResult.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Malformed JSON
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '401':
+          description: Missing, unknown, revoked or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '403':
+          description: Valid token, not allowed for this route or resource
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '404':
+          description: Unknown resource
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '409':
+          description: State conflict
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '422':
+          description: Schema validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '429':
+          description: Rate limited (Retry-After header)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'
+        '500':
+          description: Fault. Outcome of state-changing calls is unknown; check status before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/vantar-contracts.schema.json#/definitions/ErrorEnvelope'

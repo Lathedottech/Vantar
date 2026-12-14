@@ -1,0 +1,6 @@
+{
+  "mode": "test",
+  "grantId": "grt-0001",
+  "adapter": "intune-adapter",
+  "operation": "intune.device.wipe"
+}

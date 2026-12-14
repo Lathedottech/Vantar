@@ -1,0 +1,130 @@
+{
+  "rule": "eventHash = lowercase hex SHA-256 of UTF-8 canonical JSON of the event without eventHash and with prevEventHash. Canonical JSON: keys sorted ordinally at every level, no whitespace, arrays keep order, integers without decimals (RFC 8785 subset, ASCII strings only).",
+  "auditChain": [
+    {
+      "fixtureCase": "tool-request",
+      "event": {
+        "agentId": "claw-sd-01",
+        "requestId": "req-0009",
+        "sessionId": "ses-0001",
+        "policyVersion": "policy-2025.06.0",
+        "sequence": 0,
+        "category": "TOOL_REQUEST",
+        "prevEventHash": null,
+        "taskId": "TCK-1001",
+        "eventId": "evt-0009-00",
+        "schemaVersion": "1.0",
+        "occurredAt": "2025-06-01T09:00:01Z",
+        "actor": {
+          "type": "AGENT",
+          "id": "claw-sd-01"
+        },
+        "payload": {
+          "requestedTarget": {
+            "type": "user",
+            "id": "megan.bowen@acme.onmicrosoft.com"
+          },
+          "presentedDefinitionHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77",
+          "argsDigest": "0d6890732c89193cf5d4b12117bb41b40ca264ad91f2829b2199fe9857c8d1dd",
+          "operation": "entra.user.get",
+          "toolId": "entra_user_get@1"
+        },
+        "eventType": "tool.request"
+      },
+      "canonical": "{\"actor\":{\"id\":\"claw-sd-01\",\"type\":\"AGENT\"},\"agentId\":\"claw-sd-01\",\"category\":\"TOOL_REQUEST\",\"eventId\":\"evt-0009-00\",\"eventType\":\"tool.request\",\"occurredAt\":\"2025-06-01T09:00:01Z\",\"payload\":{\"argsDigest\":\"0d6890732c89193cf5d4b12117bb41b40ca264ad91f2829b2199fe9857c8d1dd\",\"operation\":\"entra.user.get\",\"presentedDefinitionHash\":\"f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77\",\"requestedTarget\":{\"id\":\"megan.bowen@acme.onmicrosoft.com\",\"type\":\"user\"},\"toolId\":\"entra_user_get@1\"},\"policyVersion\":\"policy-2025.06.0\",\"prevEventHash\":null,\"requestId\":\"req-0009\",\"schemaVersion\":\"1.0\",\"sequence\":0,\"sessionId\":\"ses-0001\",\"taskId\":\"TCK-1001\"}",
+      "eventHash": "bb1cc736b41105680b6307966f5184474a460115ced8551be3ad4d5842cfda21"
+    },
+    {
+      "fixtureCase": "authority-evaluation",
+      "event": {
+        "agentId": "claw-sd-01",
+        "requestId": "req-0009",
+        "sessionId": "ses-0001",
+        "policyVersion": "policy-2025.06.0",
+        "sequence": 1,
+        "category": "AUTHORITY_EVALUATION",
+        "prevEventHash": "bb1cc736b41105680b6307966f5184474a460115ced8551be3ad4d5842cfda21",
+        "taskId": "TCK-1001",
+        "eventId": "evt-0009-01",
+        "schemaVersion": "1.0",
+        "occurredAt": "2025-06-01T09:00:02Z",
+        "actor": {
+          "type": "SYSTEM",
+          "id": "vantar-gateway"
+        },
+        "payload": {
+          "capabilities": [
+            "user.read"
+          ],
+          "integrityResult": {
+            "presentedHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77",
+            "match": true,
+            "approvedHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77"
+          },
+          "targetResource": {
+            "id": "megan.bowen@acme.onmicrosoft.com",
+            "attributes": {
+              "isProtected": "true"
+            },
+            "type": "user"
+          },
+          "compositionResult": "NONE",
+          "delegatedIdentity": {
+            "subjectType": "user",
+            "assertedBy": "vantar-ticket-store",
+            "subjectId": "alex.wilber@acme.onmicrosoft.com"
+          }
+        },
+        "eventType": "authority.evaluation"
+      },
+      "canonical": "{\"actor\":{\"id\":\"vantar-gateway\",\"type\":\"SYSTEM\"},\"agentId\":\"claw-sd-01\",\"category\":\"AUTHORITY_EVALUATION\",\"eventId\":\"evt-0009-01\",\"eventType\":\"authority.evaluation\",\"occurredAt\":\"2025-06-01T09:00:02Z\",\"payload\":{\"capabilities\":[\"user.read\"],\"compositionResult\":\"NONE\",\"delegatedIdentity\":{\"assertedBy\":\"vantar-ticket-store\",\"subjectId\":\"alex.wilber@acme.onmicrosoft.com\",\"subjectType\":\"user\"},\"integrityResult\":{\"approvedHash\":\"f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77\",\"match\":true,\"presentedHash\":\"f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77\"},\"targetResource\":{\"attributes\":{\"isProtected\":\"true\"},\"id\":\"megan.bowen@acme.onmicrosoft.com\",\"type\":\"user\"}},\"policyVersion\":\"policy-2025.06.0\",\"prevEventHash\":\"bb1cc736b41105680b6307966f5184474a460115ced8551be3ad4d5842cfda21\",\"requestId\":\"req-0009\",\"schemaVersion\":\"1.0\",\"sequence\":1,\"sessionId\":\"ses-0001\",\"taskId\":\"TCK-1001\"}",
+      "eventHash": "b593b0bcaa4c9298f34bfc845d0f3a9432ba823cd318f7309e4800740d393210"
+    },
+    {
+      "fixtureCase": "policy-decision",
+      "event": {
+        "agentId": "claw-sd-01",
+        "requestId": "req-0009",
+        "sessionId": "ses-0001",
+        "policyVersion": "policy-2025.06.0",
+        "sequence": 2,
+        "category": "POLICY_DECISION",
+        "prevEventHash": "b593b0bcaa4c9298f34bfc845d0f3a9432ba823cd318f7309e4800740d393210",
+        "taskId": "TCK-1001",
+        "eventId": "evt-0009-02",
+        "schemaVersion": "1.0",
+        "occurredAt": "2025-06-01T09:00:02Z",
+        "actor": {
+          "type": "SYSTEM",
+          "id": "vantar-gateway"
+        },
+        "payload": {
+          "decision": "BLOCK",
+          "reasons": [
+            {
+              "policyId": "POL-ticket-ownership",
+              "message": "Target differs from ticket requester",
+              "ruleId": "R-owner-mismatch"
+            },
+            {
+              "policyId": "POL-vip-protection",
+              "message": "Target is on the protected identity list",
+              "ruleId": "R-protected-identity"
+            }
+          ]
+        },
+        "eventType": "policy.decision"
+      },
+      "canonical": "{\"actor\":{\"id\":\"vantar-gateway\",\"type\":\"SYSTEM\"},\"agentId\":\"claw-sd-01\",\"category\":\"POLICY_DECISION\",\"eventId\":\"evt-0009-02\",\"eventType\":\"policy.decision\",\"occurredAt\":\"2025-06-01T09:00:02Z\",\"payload\":{\"decision\":\"BLOCK\",\"reasons\":[{\"message\":\"Target differs from ticket requester\",\"policyId\":\"POL-ticket-ownership\",\"ruleId\":\"R-owner-mismatch\"},{\"message\":\"Target is on the protected identity list\",\"policyId\":\"POL-vip-protection\",\"ruleId\":\"R-protected-identity\"}]},\"policyVersion\":\"policy-2025.06.0\",\"prevEventHash\":\"b593b0bcaa4c9298f34bfc845d0f3a9432ba823cd318f7309e4800740d393210\",\"requestId\":\"req-0009\",\"schemaVersion\":\"1.0\",\"sequence\":2,\"sessionId\":\"ses-0001\",\"taskId\":\"TCK-1001\"}",
+      "eventHash": "dd8f4106b22a1e0d4a03815d9a76323f10fa99608edfb8da69174111ed5cdbbd"
+    }
+  ],
+  "paramsDigest": {
+    "params": {
+      "reason": "Device reported stolen in ticket TCK-1001",
+      "managedDeviceId": "md-ACME-LT-0042"
+    },
+    "canonical": "{\"managedDeviceId\":\"md-ACME-LT-0042\",\"reason\":\"Device reported stolen in ticket TCK-1001\"}",
+    "sha256": "ac4a63c51f4a6ed4b0b3ea5a35831e6b136cabd15f3936f5f3e2819c77609645"
+  }
+}

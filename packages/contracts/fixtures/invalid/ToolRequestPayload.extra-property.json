@@ -1,0 +1,11 @@
+{
+  "requestedTarget": {
+    "type": "device",
+    "id": "md-ACME-LT-0042"
+  },
+  "presentedDefinitionHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77",
+  "argsDigest": "ac4a63c51f4a6ed4b0b3ea5a35831e6b136cabd15f3936f5f3e2819c77609645",
+  "operation": "intune.device.wipe",
+  "toolId": "intune_device_wipe@1",
+  "rawArgs": {}
+}

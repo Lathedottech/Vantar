@@ -1,0 +1,22 @@
+{
+  "agentId": "claw-sd-01",
+  "requestId": "req-0009",
+  "sessionId": "ses-0001",
+  "policyVersion": "policy-2025.06.0",
+  "sequence": 2,
+  "category": "POLICY_DECISION",
+  "prevEventHash": "b593b0bcaa4c9298f34bfc845d0f3a9432ba823cd318f7309e4800740d393210",
+  "eventHash": "dd8f4106b22a1e0d4a03815d9a76323f10fa99608edfb8da69174111ed5cdbbd",
+  "taskId": "TCK-1001",
+  "eventId": "evt-0009-02",
+  "schemaVersion": "1.0",
+  "occurredAt": "2025-06-01T09:00:02Z",
+  "actor": {
+    "type": "SYSTEM",
+    "id": "vantar-gateway"
+  },
+  "payload": {
+    "toolId": "x"
+  },
+  "eventType": "policy.decision"
+}

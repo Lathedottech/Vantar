@@ -1,0 +1,29 @@
+{
+  "agentId": "claw-sd-01",
+  "requestId": "req-0009",
+  "sessionId": "ses-0001",
+  "policyVersion": "policy-2025.06.0",
+  "sequence": 0,
+  "category": "TOOL_REQUEST",
+  "prevEventHash": null,
+  "eventHash": "bb1cc736b41105680b6307966f5184474a460115ced8551be3ad4d5842cfda21",
+  "taskId": "TCK-1001",
+  "eventId": "evt-0009-00",
+  "schemaVersion": "1.0",
+  "occurredAt": "2025-06-01T09:00:01Z",
+  "actor": {
+    "type": "AGENT",
+    "id": "claw-sd-01"
+  },
+  "payload": {
+    "requestedTarget": {
+      "type": "user",
+      "id": "megan.bowen@acme.onmicrosoft.com"
+    },
+    "presentedDefinitionHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77",
+    "argsDigest": "0d6890732c89193cf5d4b12117bb41b40ca264ad91f2829b2199fe9857c8d1dd",
+    "operation": "entra.user.get",
+    "toolId": "entra_user_get@1"
+  },
+  "eventType": "tool.request"
+}

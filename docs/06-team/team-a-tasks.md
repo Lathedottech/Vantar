@@ -25,13 +25,13 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 ### Phase 0: Engineering foundation
 
 ### A-001 · Decision log
-`Phase 0 · P0 · S · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-101 · Labels: team-a, architecture, documentation`
+`Phase 0 · P0 · S · MVP_REQUIRED · REVIEW · Depends: none · Replaces: TASK-101 · Labels: team-a, architecture, documentation`
 **Objective and scope:** One log of every open decision with owner and gate (license, AWS compute, policy technology, OpenClaw mechanism, Microsoft licensing, GitHub configuration, quarantine scope, wipe parameters, KB source).
 **Deliverables:** `docs/01-architecture/decision-log.md`.
 - [ ] Every open item named in the project documents appears once with owner and gate.
 
 ### A-002 · Requirements and traceability
-`Phase 0 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-101 · Labels: team-a, architecture, documentation, testing`
+`Phase 0 · P0 · M · MVP_REQUIRED · REVIEW · Depends: none · Replaces: TASK-101 · Labels: team-a, architecture, documentation, testing`
 **Objective and scope:** `REQ-` ids mapped to INV-01..11, ADRs, scenarios and test ids.
 **Deliverables:** `.kiro/specs/runtime-authority/requirements.md`, traceability table.
 - [ ] Every INV maps to at least one REQ and one test id. Each canonical scenario maps to REQs and tasks.
@@ -264,14 +264,14 @@ A Team A task is done when its acceptance criteria are checked, the change is me
 
 ## 9. Current progress summary
 
-As of 2026-12-11. No task is complete.
+As of 2026-12-14. No task is complete.
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 23 |
+| NOT_STARTED | 21 |
 | IN_PROGRESS | 2 |
 | BLOCKED | 0 |
-| REVIEW | 0 |
+| REVIEW | 2 |
 | DONE | 0 |
 | **Total** | **25** |
 
@@ -285,4 +285,4 @@ As of 2026-12-11. No task is complete.
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 6 | 6 | 1 | 4 | 4 | 1 | 0 | 2 |
 
-In progress (designs or drafts exist, nothing complete): A-003, A-004.
+In progress: A-003, A-004. In review: A-001, A-002. Nothing is complete.

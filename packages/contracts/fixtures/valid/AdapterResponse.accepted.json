@@ -1,0 +1,12 @@
+{
+  "upstream": {
+    "requestId": "FAKE-graph-req-1",
+    "service": "graph",
+    "clientRequestId": "FAKE-client-req-1",
+    "httpStatus": 204
+  },
+  "requestId": "req-0002",
+  "mode": "dry-run",
+  "status": "ACCEPTED",
+  "executedAt": "2025-06-01T09:10:05Z"
+}

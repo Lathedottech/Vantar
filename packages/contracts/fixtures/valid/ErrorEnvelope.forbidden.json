@@ -1,0 +1,7 @@
+{
+  "error": {
+    "message": "Not allowed for this route",
+    "requestId": "req-0100",
+    "code": "FORBIDDEN"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "operation": "intune.device.wipe",
+  "sessionCapabilities": [
+    "ticket.read",
+    "device.read"
+  ],
+  "targetResource": {
+    "id": "md-ACME-LT-0042",
+    "attributes": {
+      "ownerId": "alex.wilber@acme.onmicrosoft.com"
+    },
+    "type": "device"
+  },
+  "toolDefinitionHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77",
+  "agentId": "claw-sd-01",
+  "taskId": "TCK-1001",
+  "capabilities": [
+    "device.wipe"
+  ],
+  "delegatedIdentity": {
+    "subjectType": "user",
+    "assertedBy": "vantar-ticket-store",
+    "subjectId": "alex.wilber@acme.onmicrosoft.com"
+  },
+  "requestId": "req-0002",
+  "toolId": "intune_device_wipe@1",
+  "policyVersion": "policy-2025.06.0",
+  "sessionId": "ses-0001",
+  "isVip": false
+}

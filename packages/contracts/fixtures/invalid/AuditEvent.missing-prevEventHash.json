@@ -1,0 +1,41 @@
+{
+  "agentId": "claw-sd-01",
+  "requestId": "req-0009",
+  "sessionId": "ses-0001",
+  "policyVersion": "policy-2025.06.0",
+  "sequence": 1,
+  "category": "AUTHORITY_EVALUATION",
+  "eventHash": "b593b0bcaa4c9298f34bfc845d0f3a9432ba823cd318f7309e4800740d393210",
+  "taskId": "TCK-1001",
+  "eventId": "evt-0009-01",
+  "schemaVersion": "1.0",
+  "occurredAt": "2025-06-01T09:00:02Z",
+  "actor": {
+    "type": "SYSTEM",
+    "id": "vantar-gateway"
+  },
+  "payload": {
+    "capabilities": [
+      "user.read"
+    ],
+    "integrityResult": {
+      "presentedHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77",
+      "match": true,
+      "approvedHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77"
+    },
+    "targetResource": {
+      "id": "megan.bowen@acme.onmicrosoft.com",
+      "attributes": {
+        "isProtected": "true"
+      },
+      "type": "user"
+    },
+    "compositionResult": "NONE",
+    "delegatedIdentity": {
+      "subjectType": "user",
+      "assertedBy": "vantar-ticket-store",
+      "subjectId": "alex.wilber@acme.onmicrosoft.com"
+    }
+  },
+  "eventType": "authority.evaluation"
+}

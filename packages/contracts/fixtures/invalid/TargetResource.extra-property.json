@@ -1,0 +1,8 @@
+{
+  "id": "alex.wilber@acme.onmicrosoft.com",
+  "attributes": {
+    "ownerId": "alex.wilber@acme.onmicrosoft.com"
+  },
+  "type": "user",
+  "isVip": true
+}

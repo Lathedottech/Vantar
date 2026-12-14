@@ -1,0 +1,20 @@
+{
+  "capabilities": [
+    "device.wipe"
+  ],
+  "integrityResult": {
+    "presentedHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77",
+    "match": true,
+    "approvedHash": "f1c667730203fabc5bb347ab8202250621c6f9187cb594da4e71a66ece8b0d77"
+  },
+  "targetResource": {
+    "type": "device",
+    "id": "md-ACME-LT-0042"
+  },
+  "compositionResult": "NONE",
+  "delegatedIdentity": {
+    "subjectType": "user",
+    "assertedBy": "vantar-ticket-store",
+    "subjectId": "alex.wilber@acme.onmicrosoft.com"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "outcome": "APPROVED",
+  "approver": {
+    "role": "Approver",
+    "id": "sam.approver@acme.onmicrosoft.com"
+  },
+  "approvalId": "apr-0001"
+}

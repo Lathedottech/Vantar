@@ -1,0 +1,15 @@
+{
+  "grantId": "grt-0001",
+  "expiresAt": "2025-06-01T09:10:30Z",
+  "paramsDigest": "abc",
+  "issuedAt": "2025-06-01T09:10:00Z",
+  "approvalId": "apr-0001",
+  "requestId": "req-0002",
+  "target": {
+    "type": "device",
+    "id": "md-ACME-LT-0042"
+  },
+  "nonce": "FAKE-nonce-0001",
+  "policyVersion": "policy-2025.06.0",
+  "operation": "intune.device.wipe"
+}

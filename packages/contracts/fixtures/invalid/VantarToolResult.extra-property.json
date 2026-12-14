@@ -1,0 +1,12 @@
+{
+  "decision": "ALLOW",
+  "decisionId": "dec-0001",
+  "requestId": "req-0001",
+  "data": {
+    "displayName": "Alex Wilber",
+    "accountEnabled": true
+  },
+  "state": "COMPLETED",
+  "mode": "dry-run",
+  "policyText": "internal rule text"
+}

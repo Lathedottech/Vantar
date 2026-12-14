@@ -1,0 +1,19 @@
+{
+  "grant": "FAKE-grant",
+  "target": {
+    "type": "device",
+    "id": "md-ACME-LT-0042"
+  },
+  "operation": "intune.device.wipe",
+  "requestId": "req-0002",
+  "context": {
+    "sessionId": "ses-0001",
+    "taskId": "TCK-1001",
+    "policyVersion": "policy-2025.06.0",
+    "agentId": "claw-sd-01"
+  },
+  "params": {
+    "reason": "Device reported stolen in ticket TCK-1001",
+    "managedDeviceId": "md-ACME-LT-0042"
+  }
+}

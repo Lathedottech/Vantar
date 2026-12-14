@@ -1,0 +1,6 @@
+{
+  "error": {
+    "message": "Not allowed for this route",
+    "code": "FORBIDDEN"
+  }
+}

@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  forbidden-paths:
+    name: Forbidden paths (SEC-11, SEC-13 static)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Self-test the checks
+        run: node --test scripts/checks/forbidden-paths.test.mjs
+      - name: Scan the repository
+        run: node scripts/checks/forbidden-paths.mjs
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  workspace:
+    # Runs lint, type check, unit tests and dependency audit once a root
+    # package.json exists. Each step is skipped while its script is absent.
+    name: Lint, types, unit, dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Detect workspace
+        id: detect
+        run: echo "present=$(test -f package.json && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Install
+        if: steps.detect.outputs.present == 'true'
+        run: npm ci --ignore-scripts
+      - name: Lint
+        if: steps.detect.outputs.present == 'true'
+        run: npm run lint --if-present
+      - name: Type check
+        if: steps.detect.outputs.present == 'true'
+        run: npm run typecheck --if-present
+      - name: Unit tests
+        if: steps.detect.outputs.present == 'true'
+        run: npm test --if-present
+      - name: Dependency audit (high and critical block)
+        if: steps.detect.outputs.present == 'true'
+        run: npm audit --omit=dev --audit-level=high

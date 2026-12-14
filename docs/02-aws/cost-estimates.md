@@ -13,7 +13,20 @@ This document records verified facts and cost drivers. It does not state dollar 
 
 ## 2. Open concern: how the Basic plan maps to the Gen 2 backend
 
-The current Amplify pricing page describes backend capacity in BCUs (Backend Capacity Units) and says the backend covers "your PostgreSQL database, data API, and authentication". The Basic backend allowance is 100 BCU-hours per backend, and the backend sleeps after 5 minutes without traffic. This design uses the Gen 2 model with Cognito, AppSync and DynamoDB, and extra Lambda and API Gateway resources. I could not confirm from the pages I read whether those resources fall under the Basic allowance or bill separately.
+Source: Amplify pricing page, https://aws.amazon.com/amplify/pricing/, read 2026-12-14 (task B-003).
+
+Facts from that page:
+- Backend capacity is metered in BCUs (Backend Capacity Units), per second. The page says backend compute covers "your PostgreSQL database, data API, and authentication".
+- While awake, a backend uses at least 0.5 BCU. It is awake while it serves traffic and for 5 minutes after the last request. It sleeps at 0 BCU otherwise.
+- Basic allowance: 100 BCU-hours per backend. At 0.5 BCU, that is about 200 awake hours per month, per backend.
+- When the Basic compute allowance runs out, compute pauses until next month. Server-rendered pages and database queries then return errors.
+- Basic content delivery pauses at its allowance, so the site stops serving until next month.
+- Notifications arrive at 50, 80 and 100 percent of the allowance.
+- Basic is free, up to 25 apps and 2 backends. Other AWS services used by the app bill at their own rates.
+
+Open question: the page names PostgreSQL, data API and authentication. This design uses Cognito, AppSync and DynamoDB, plus Lambda and API Gateway. The page does not say whether those count toward BCUs. Settle it in the Amplify console or with AWS support before B-004. If they do count, the sign-in and data path could pause during judging, which is risk R4 in the integration plan.
+
+Action before step 1 of the deployment sequence: confirm with the hackathon rules and the Amplify console what "Amplify Free Tier" means for this stack, and record the answer in the decision log. Other Basic plan risks: content delivery pauses at the allowance, so the public URL would stop serving until the next month.
 
 Action before step 1 of the deployment sequence: confirm with the hackathon rules and the Amplify console what "Amplify Free Tier" means for this stack, and record the answer in the decision log. Other Basic plan risks: content delivery pauses at the allowance, so the public URL would stop serving until the next month. Notifications arrive at 50, 80 and 100 percent.
 

@@ -14,12 +14,12 @@ Also: [scope-summary](scope-summary.md) (effort and critical path), [integration
 
 | Person | MVP tasks | MVP person-days | Done | In review | In progress | Not started | Optional or deferred |
 |---|---|---|---|---|---|---|---|
-| **A** | 24 | 56 | 2 | 2 | 1 | 19 | 1 tasks, 1.5 days |
+| **A** | 24 | 56 | 3 | 2 | 1 | 18 | 1 tasks, 1.5 days |
 | **B** | 23 | 45.5 | 0 | 0 | 0 | 23 | 5 tasks, 5.5 days |
 | **C** | 20 | 44 | 0 | 0 | 1 | 19 | 3 tasks, 2.5 days |
-| **Total** | 67 | 145.5 | 2 | 2 | 2 | 61 | 9 tasks, 9.5 days |
+| **Total** | 67 | 145.5 | 3 | 2 | 2 | 60 | 9 tasks, 9.5 days |
 
-Done: A-001 (decision log) and A-002 (requirements and traceability), reviewed 2026-12-14. In review: A-003 (core and gateway contracts) and A-007 (policy format and engine decision). In progress: A-004 (grant, approval and audit contracts) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
+Done: A-001 (decision log) and A-002 (requirements and traceability), reviewed 2026-12-14, and A-003 (core and gateway contracts, accepted by owner 2026-12-15). In review: A-007 (policy format and engine decision) and A-013 (agent identity and ticket-bound sessions). In progress: A-004 (grant, approval and audit contracts) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
 
 ## 2. What to do now
 
@@ -44,12 +44,12 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | | **Phase 0: Foundation** | | | | |
 | [A-001](team-a-tasks.md#a-001--decision-log) | Decision log | P0 | S | - | DONE |
 | [A-002](team-a-tasks.md#a-002--requirements-and-traceability) | Requirements and traceability | P0 | M | - | DONE |
-| [A-003](team-a-tasks.md#a-003--core-and-gateway-contracts) | Core and gateway contracts | P0 | L | - | REVIEW |
+| [A-003](team-a-tasks.md#a-003--core-and-gateway-contracts) | Core and gateway contracts | P0 | L | - | DONE |
 | [A-004](team-a-tasks.md#a-004--execution-authorization-approval-and-audit-contracts-release-v01) | Execution authorization, approval and audit contracts, release v0.1 | P0 | L | A-003 | IN_PROGRESS |
 | [A-007](team-a-tasks.md#a-007--policy-format-and-engine-decision) | Policy format and engine decision | P0 | M | A-003 | REVIEW |
 | [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design) | Microsoft tenant verification and integration design | P0 | M | - | NOT_STARTED |
 | | **Phase 1: Core runtime** | | | | |
-| [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) | Agent identity and ticket-bound sessions | P0 | L | A-003 | NOT_STARTED |
+| [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) | Agent identity and ticket-bound sessions | P0 | L | A-003 | REVIEW |
 | [A-015](team-a-tasks.md#a-015--authority-context-and-protected-resource-resolution) | Authority Context and protected resource resolution | P0 | L | A-003, A-013 | NOT_STARTED |
 | [A-016](team-a-tasks.md#a-016--policy-engine-core-with-ticket-ownership-policy) | Policy Engine core with ticket-ownership policy | P0 | L | A-007, A-015 | NOT_STARTED |
 | [A-018](team-a-tasks.md#a-018--grant-signing-and-verification) | Grant signing and verification | P0 | M | A-004 | NOT_STARTED |

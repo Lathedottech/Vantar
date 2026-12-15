@@ -31,7 +31,7 @@ Every task has exactly one accountable owner. Collaboration is named in a task's
 2. No Microsoft path from the agent. Graph hosts, SDKs and credentials appear only under `services/execution-adapters/` and in the Graph authentication module. C never writes Microsoft access code.
 3. Adapters, including the ones B implements, make no authorization decisions. They verify the grant that A's contract defines and call A's grant hook.
 4. The UI never decides. B displays decisions and sends approver actions. The backend enforces authorization.
-5. Security-critical code may be implemented by B or C, and A reviews it. Review follows the change class, see [pr-review-guidelines](pr-review-guidelines.md).
+5. Every task is merged through a pull request from its own branch. Security-critical and shared-contract changes need Team A approval. Security-critical code may be implemented by B or C, and A reviews it. See [pr-review-guidelines](pr-review-guidelines.md).
 6. Changes to the agent's egress, tools or credentials are security-critical and reviewed by A.
 7. No secrets in the repository, issues, pull requests, logs or chat.
 8. Live wipe only on registry test devices and only with explicit team sign-off.
@@ -40,7 +40,7 @@ Every task has exactly one accountable owner. Collaboration is named in a task's
 
 ## 4. CODEOWNERS proposal
 
-Not created yet (task B-001). The owner is the accountable implementer. A is a required reviewer for the paths marked security-critical.
+Created in `.github/CODEOWNERS` by task B-001. The owner is the accountable implementer. A is a required reviewer for the paths marked security-critical. Before code-owner review is enforced, CODEOWNERS should list owners only on security-critical and shared-contract paths ([pr-review-guidelines](pr-review-guidelines.md) section 6).
 
 | Path | Owner | A required |
 |---|---|---|

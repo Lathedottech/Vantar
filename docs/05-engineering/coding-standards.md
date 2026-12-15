@@ -144,7 +144,7 @@ Candidates (not installed): `typescript`, `eslint` with `typescript-eslint`, `pr
 
 ## 11. Git branching
 
-- Trunk-based. `main` is protected and always deployable. Direct pushes and force pushes to `main` are disabled.
+- Trunk-based. `main` is always deployable. Every change reaches `main` through a pull request from a task branch. No direct pushes, including by administrators. Current GitHub enforcement and the recommended rules are in [pr-review-guidelines](../06-team/pr-review-guidelines.md) section 6.
 - Short-lived branches (target under two days): `feat/<task-id>-<slug>`, `fix/…`, `docs/…`, `chore/…`, `sec/…` (security-sensitive).
 - Merge by squash so history is linear, one commit per task.
 - Tags: `contracts-vMAJOR.MINOR` for contract versions. The policy set version is the commit id recorded in `VANTAR_POLICY_VERSION`.
@@ -169,9 +169,9 @@ Conventional Commits: `type(scope): summary`, summary in the imperative, 72 char
 
 Review effort is proportional to risk. The full rules are in [pr-review-guidelines](../06-team/pr-review-guidelines.md). In short:
 
-- **Normal changes** (documentation, UI styling, non-sensitive components, agent wording): the owner self-checks, relevant tests pass, and the owner merges. One lightweight review only when a shared interface or another team's work is affected.
-- **Security-critical changes** (gateway authorization, policy, grants, adapters, credentials, approval validation, agent isolation, IAM, MCP enforcement): Team A reviews, security tests pass, and no bypass path is introduced.
-- **Shared contracts:** Team A owns the change. Only the affected consumers review.
+- **Normal changes** (documentation, README, UI, isolated non-security features, ordinary bug fixes): author self-review and passing CI. No mandatory reviewer unless another team's interface or integration is affected.
+- **Security-critical changes** (authorization and Policy Engine, identity and delegation, tenant isolation, gateway and execution enforcement, approval and revalidation, IAM and security boundaries, security vulnerability fixes): Team A approval, security tests pass, no bypass path.
+- **Shared contracts** (API schemas and contracts, event schemas, policy format): Team A approval. Only affected consumers review.
 - No change needs review by all three members.
 - Reviewers check, in order: contract and acceptance criteria, fail-closed behavior, tests that would fail without the change, secret and log hygiene, least privilege, clarity.
 - Code produced with an AI assistant is held to the same standard. The author remains accountable.

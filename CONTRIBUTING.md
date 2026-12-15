@@ -22,10 +22,10 @@ Vantar is built by a three-person team. This file is the short version. Details 
 2. Branch from `main`: `feat/<task-id>-<slug>` (or `fix/`, `docs/`, `chore/`, `sec/`). Keep it short-lived.
 3. Commit with Conventional Commits and a `Refs: A-nnn` (your task id) footer, for example `feat(policy): add vip-protection rule`.
 4. Write or update tests first for anything in the authority path (gateway, authority, policy, approval, grants, adapters).
-5. Run the checks locally (lint, type check, tests, secret scan). The commands are defined when B-001/B-001 sets up the workspace.
-6. Open a pull request using the template. Link the task. State the security impact and any IAM or infrastructure impact.
-7. Review depends on risk. Normal changes: self-check and merge. Security-critical changes: Team A reviews. Contract changes: A owns, affected consumers review. See `docs/06-team/pr-review-guidelines.md`. No change needs all three members.
-8. Squash merge when all required checks pass. Update the task board.
+5. Run the checks locally (lint, type check, tests, secret scan, `node scripts/checks/forbidden-paths.mjs`) and review your own full diff.
+6. Open a pull request using the template and name the task id. Every change goes through a PR, including documentation. Nobody pushes directly to `main`.
+7. Review depends on risk. Normal changes: self-review and passing CI, then merge. Security-critical and shared-contract changes: Team A approval before merge. Ask another team only when a shared interface or their integration is affected. See `docs/06-team/pr-review-guidelines.md`. No change needs all three teams.
+8. Squash merge through the PR when the required checks pass and any required approval is given. Delete the branch. Update the task status in your team file and the board.
 
 ## Rules that are never skipped
 

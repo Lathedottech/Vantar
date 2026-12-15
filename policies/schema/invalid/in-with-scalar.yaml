@@ -1,0 +1,15 @@
+schemaVersion: 1
+policyId: POL-sample
+description: Invalid sample.
+defaultDecision: BLOCK
+rules:
+  - ruleId: R-sample
+    description: Sample rule.
+    when:
+      all:
+        - field: context.operation
+          op: in
+          value: kb.search
+    decision: BLOCK
+    reasonCode: NOT_PERMITTED
+    message: in needs a list.

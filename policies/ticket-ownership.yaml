@@ -1,1 +1,29 @@
-# Placeholder. Policy schema and content to be defined in a later prompt.
+# POL-ticket-ownership: limit every request to the ticket owner's scope.
+# Format: policies/README.md. Decision rules: ADR-0008. Requirement: REQ-PO-003.
+schemaVersion: 1
+policyId: POL-ticket-ownership
+description: Block any target outside the ticket owner's scope and allow in-scope read operations.
+defaultDecision: BLOCK
+rules:
+  - ruleId: R-block-out-of-scope
+    description: The target is not the ticket owner, a device of the owner, the session's own ticket or approval, or an allowed knowledge base query.
+    when:
+      all:
+        - field: facts.target.isInTicketScope
+          op: eq
+          value: false
+    decision: BLOCK
+    reasonCode: TICKET_SCOPE
+    message: The target is outside the ticket scope.
+
+  - ruleId: R-allow-in-scope-reads
+    description: Read operations on a target inside the ticket scope are allowed.
+    when:
+      all:
+        - field: facts.target.isInTicketScope
+          op: eq
+          value: true
+        - field: facts.operationClass
+          op: in
+          value: [read, sensitive-read, status]
+    decision: ALLOW

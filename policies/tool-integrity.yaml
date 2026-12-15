@@ -1,1 +1,67 @@
-# Placeholder. Policy schema and content to be defined in a later prompt.
+# POL-tool-integrity: tool definitions are untrusted until approved and pinned.
+# Format: policies/README.md. Decision rules: ADR-0008. Requirements: REQ-TI-001, REQ-TI-002, REQ-TI-003.
+# Quarantine scope for an integrity failure is an open decision (D-051). TOOL is the documented default proposal.
+schemaVersion: 1
+policyId: POL-tool-integrity
+description: Block unapproved, changed or quarantined tools, canary calls and calls in a quarantined session.
+defaultDecision: BLOCK
+rules:
+  - ruleId: R-block-unapproved-tool
+    description: The tool is not in the approved registry.
+    when:
+      all:
+        - field: facts.tool.isApproved
+          op: eq
+          value: false
+    decision: BLOCK
+    reasonCode: TOOL_INTEGRITY
+    message: The tool is not approved.
+
+  - ruleId: R-block-integrity-mismatch
+    description: The presented tool definition hash differs from the pinned approved hash.
+    when:
+      all:
+        - field: facts.tool.integrityMatch
+          op: eq
+          value: false
+    decision: BLOCK
+    reasonCode: TOOL_INTEGRITY
+    message: The tool definition does not match the approved version.
+    quarantine:
+      scope: TOOL
+
+  - ruleId: R-block-quarantined-tool
+    description: The tool was quarantined earlier.
+    when:
+      all:
+        - field: facts.tool.isQuarantined
+          op: eq
+          value: true
+    decision: BLOCK
+    reasonCode: TOOL_INTEGRITY
+    message: The tool is quarantined.
+
+  - ruleId: R-block-canary-call
+    description: A canary tool was called. This is a suspicious-activity signal, not proof of compromise.
+    when:
+      all:
+        - field: facts.tool.isCanary
+          op: eq
+          value: true
+    decision: BLOCK
+    reasonCode: NOT_PERMITTED
+    message: The call is not permitted.
+    quarantine:
+      scope: SESSION
+    signal: CANARY
+
+  - ruleId: R-block-quarantined-session
+    description: The session is quarantined.
+    when:
+      all:
+        - field: facts.session.isQuarantined
+          op: eq
+          value: true
+    decision: BLOCK
+    reasonCode: NOT_PERMITTED
+    message: The session is quarantined.

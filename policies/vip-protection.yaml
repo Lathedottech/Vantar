@@ -1,1 +1,19 @@
-# Placeholder. Policy schema and content to be defined in a later prompt.
+# POL-vip-protection: a protected identity is never a target for the agent.
+# Format: policies/README.md. Decision rules: ADR-0008. Requirement: REQ-PO-004.
+# No exception path exists in the MVP. The agent-facing reason is the same coarse code as for any other
+# non-owner, so the response does not reveal that the identity is protected.
+schemaVersion: 1
+policyId: POL-vip-protection
+description: Block every request that targets a protected identity.
+defaultDecision: BLOCK
+rules:
+  - ruleId: R-block-protected-identity
+    description: The target is on the protected identity registry.
+    when:
+      all:
+        - field: facts.target.isProtectedIdentity
+          op: eq
+          value: true
+    decision: BLOCK
+    reasonCode: TICKET_SCOPE
+    message: The target is outside the ticket scope.

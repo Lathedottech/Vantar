@@ -89,7 +89,7 @@ Composition analysis evaluates the pair (`sessionCapabilities`, new `capabilitie
 ## 7. Policy evaluation
 
 - Deterministic: same Authority Context and policy version give the same decision. No model calls, no network calls, no clock dependence except explicit expiry fields.
-- Policies are versioned files in `policies/`: `ticket-ownership`, `destructive-actions`, `vip-protection`, `tool-integrity`. Policy language and engine technology are unresolved and tracked in the decision log.
+- Policies are versioned files in `policies/`: `ticket-ownership`, `destructive-actions`, `vip-protection`, `tool-integrity`. The policy format and the proposed engine (declarative YAML rules, custom TypeScript evaluator) are in [ADR-0008](architecture-decisions/0008-policy-evaluation-technology.md) and [policies/README](../../policies/README.md). The ADR is proposed, not yet accepted.
 - The LLM can propose actions. It never decides them (ADR-0004).
 
 ## 8. Reference decisions for the three demo scenarios

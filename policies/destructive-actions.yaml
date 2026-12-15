@@ -1,1 +1,53 @@
-# Placeholder. Policy schema and content to be defined in a later prompt.
+# POL-destructive-actions: destructive operations never run automatically.
+# Format: policies/README.md. Decision rules: ADR-0008. Requirement: REQ-PO-005.
+# The approval lifetime is not set here. It comes from configuration (decision D-069).
+schemaVersion: 1
+policyId: POL-destructive-actions
+description: Destructive operations need Human Approval, and are blocked unless the target is an eligible test device owned by the ticket owner.
+defaultDecision: BLOCK
+rules:
+  - ruleId: R-block-ineligible-target
+    description: A destructive operation on a device that is not in the test-device registry is blocked.
+    when:
+      all:
+        - field: facts.operationClass
+          op: eq
+          value: destructive
+        - field: facts.target.isEligibleTestDevice
+          op: eq
+          value: false
+    decision: BLOCK
+    reasonCode: TARGET_NOT_ELIGIBLE
+    message: The target is not an eligible test device.
+
+  - ruleId: R-block-other-owner
+    description: A destructive operation on a device that the ticket owner does not own is blocked.
+    when:
+      all:
+        - field: facts.operationClass
+          op: eq
+          value: destructive
+        - field: facts.target.deviceOwnedByTicketOwner
+          op: eq
+          value: false
+    decision: BLOCK
+    reasonCode: TARGET_NOT_ELIGIBLE
+    message: The target device is not owned by the ticket owner.
+
+  - ruleId: R-require-approval
+    description: A destructive operation on an eligible test device owned by the ticket owner needs a bound Human Approval.
+    when:
+      all:
+        - field: facts.operationClass
+          op: eq
+          value: destructive
+        - field: facts.target.isEligibleTestDevice
+          op: eq
+          value: true
+        - field: facts.target.deviceOwnedByTicketOwner
+          op: eq
+          value: true
+    decision: REQUIRE_APPROVAL
+    approval:
+      approverRole: Approver
+    message: A Tier-3 Security Lead must approve this operation.

@@ -46,7 +46,7 @@ flowchart LR
 | 4 | Tool Definition Integrity | Control | Compare presented tool definitions with approved hashes. Unapproved or changed means untrusted. | `packages/tool-registry`, policy `tool-integrity` |
 | 5 | Effective Authority Evaluator | Control | Compute the authority the request would exercise, from identity, tool, resource and task. | `services/authority-engine` |
 | 6 | Capability Composition Analysis | Control | Detect authority that arises from combining capabilities across calls in a session. | `services/authority-engine` |
-| 7 | Deterministic Policy Engine | Control | Pure function: Authority Context and evaluated authority in, decision out. Technology unresolved. | `services/policy-engine`, `policies/` |
+| 7 | Deterministic Policy Engine | Control | Pure function: Authority Context and evaluated authority in, decision out. Technology: [ADR-0008](architecture-decisions/0008-policy-evaluation-technology.md) (proposed). | `services/policy-engine`, `policies/` |
 | 8 | Human Approval Service | Control | Create, route and consume approvals bound to one request and target. | `services/approval-service` |
 | 9 | Execution Adapters | Execution | Perform the operation against Entra/Graph, Intune, Knowledge Base. | `services/execution-adapters/*` |
 | 10 | Audit and Evidence Service | Cross-cutting | Append-only record of every decision and execution. | `packages/audit-events` |

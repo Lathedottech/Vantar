@@ -37,7 +37,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [x] Every INV maps to at least one REQ and one test id. Each canonical scenario maps to REQs and tasks.
 
 ### A-003 · Core and gateway contracts
-`Phase 0 · P0 · L · MVP_REQUIRED · IN_PROGRESS · Depends: none · Replaces: TASK-102, TASK-103, A-006 · Labels: team-a, architecture, security, backend`
+`Phase 0 · P0 · L · MVP_REQUIRED · REVIEW · Depends: none · Replaces: TASK-102, TASK-103, A-006 · Labels: team-a, architecture, security, backend`
 **Objective and scope:** JSON Schema and generated types for `AuthorityContext`, `AuthorityDecision`, `VantarToolResult`, `Ticket`, error and reason codes, plus the gateway API: `/mcp` tool surface, `/agent/sessions` and `/agent/reports`, pending and status semantics. Designs exist in the architecture and MCP documents.
 **Deliverables:** `packages/contracts/schemas`, OpenAPI for HTTP routes, updated `api-contracts.md` and `mcp-integration.md`.
 - [ ] Schemas are strict (`additionalProperties: false`) and fixtures pass in CI. Agent-facing reason codes never distinguish a VIP from any other non-owner.
@@ -51,7 +51,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] Each audit category has valid and invalid samples. Hash vectors are fixed. Milestone M1 criteria are met.
 
 ### A-007 · Policy format and engine decision
-`Phase 0 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: A-003 · Replaces: TASK-104 · Labels: team-a, architecture, security`
+`Phase 0 · P0 · M · MVP_REQUIRED · REVIEW · Depends: A-003 · Replaces: TASK-104 · Labels: team-a, architecture, security`
 **Objective and scope:** Choose the evaluation technology (custom evaluator, OPA or Cedar) and define the schema for the four policy files.
 **Deliverables:** ADR, `policies/` schema, four skeleton files.
 - [ ] ADR lists rejected options and states the determinism guarantee. Skeletons validate.
@@ -268,10 +268,10 @@ As of 2026-12-14. Two tasks are complete (A-001, A-002).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 21 |
-| IN_PROGRESS | 2 |
+| NOT_STARTED | 20 |
+| IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 0 |
+| REVIEW | 2 |
 | DONE | 2 |
 | **Total** | **25** |
 
@@ -285,4 +285,4 @@ As of 2026-12-14. Two tasks are complete (A-001, A-002).
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 6 | 6 | 1 | 4 | 4 | 1 | 0 | 2 |
 
-Done: A-001, A-002 (reviewed 2026-12-14). In progress: A-003, A-004.
+Done: A-001, A-002 (reviewed 2026-12-14). In review: A-003, A-007. In progress: A-004.

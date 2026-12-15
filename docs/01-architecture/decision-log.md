@@ -49,6 +49,7 @@ Closing task: for DECIDED rows, the task that implements or verifies the decisio
 | D-030 | Short CloudWatch retention, no debug logging in `main` | B | B-015 | [cost-estimates](../02-aws/cost-estimates.md) | |
 | D-031 | Dates in the timeline are internal targets, not commitments, until the 2026-12-18 decision point | Team | A-054 | [hackathon-timeline](../07-submission/hackathon-timeline.md) sections 4 and 5 | See D-047 |
 | D-032 | Add `ticket.get` and `approval.status` to the tool registry and policies | A | C-014 | [mcp-integration](../04-agent/mcp-integration.md) section 9 | |
+| D-055 | Policy engine technology: declarative YAML rules with a custom TypeScript evaluator (OPA and Cedar rejected) | A | A-007 | [ADR-0008](architecture-decisions/0008-policy-evaluation-technology.md), [policies/README](../../policies/README.md) | Proposed 2026-12-14. Accept the ADR to move it to DECIDED |
 
 ## 3. OPEN
 
@@ -76,7 +77,6 @@ Closing task: for DECIDED rows, the task that implements or verifies the decisio
 | D-052 | Hash canonicalization (JSON canonical form) and pinned-artifact location | A | A-037 | [api-contracts](../05-engineering/api-contracts.md) section 8, [mcp-integration](../04-agent/mcp-integration.md) section 9 | Also affects A-018 and B-013 |
 | D-053 | Final reason and error code names in contracts | A | A-003 | [api-contracts](../05-engineering/api-contracts.md) section 8 | |
 | D-054 | Approve agent control routes (`/agent/*`) | A | A-003 | [api-contracts](../05-engineering/api-contracts.md) section 8, [mcp-integration](../04-agent/mcp-integration.md) section 9 | Goes with D-017 |
-| D-055 | Policy engine technology: custom evaluator, OPA or Cedar | A | A-007 | [team-a-tasks](../06-team/team-a-tasks.md) A-007, [ADR-0007](architecture-decisions/0007-technology-baseline.md) | |
 | D-056 | OpenClaw version to pin | C | C-001 | [openclaw-architecture](../04-agent/openclaw-architecture.md) sections 2 and 7 | Record in an ADR once chosen |
 | D-057 | OpenClaw MCP client fields (remote URL, static headers), `isError` handling, deny names that remove built-in tools, sandbox without Docker socket, per-run MCP changes | C | C-001 | [openclaw-architecture](../04-agent/openclaw-architecture.md) section 2, [mcp-integration](../04-agent/mcp-integration.md) section 9 | |
 | D-058 | Task-resume mechanism (heartbeat, scheduled check or ticket event) | C | C-006 | [aws-reference-architecture](../02-aws/aws-reference-architecture.md) section 6, [mcp-integration](../04-agent/mcp-integration.md) | ADR-0007 lists OpenClaw integration mechanism as open |

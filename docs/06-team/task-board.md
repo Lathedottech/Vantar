@@ -14,12 +14,12 @@ Also: [scope-summary](scope-summary.md) (effort and critical path), [integration
 
 | Person | MVP tasks | MVP person-days | Done | In review | In progress | Not started | Optional or deferred |
 |---|---|---|---|---|---|---|---|
-| **A** | 24 | 56 | 2 | 0 | 2 | 20 | 1 tasks, 1.5 days |
+| **A** | 24 | 56 | 2 | 2 | 1 | 19 | 1 tasks, 1.5 days |
 | **B** | 23 | 45.5 | 0 | 0 | 0 | 23 | 5 tasks, 5.5 days |
 | **C** | 20 | 44 | 0 | 0 | 1 | 19 | 3 tasks, 2.5 days |
-| **Total** | 67 | 145.5 | 2 | 0 | 3 | 62 | 9 tasks, 9.5 days |
+| **Total** | 67 | 145.5 | 2 | 2 | 2 | 61 | 9 tasks, 9.5 days |
 
-Done: A-001 (decision log) and A-002 (requirements and traceability), reviewed 2026-12-14. In progress: A-003 and A-004 (schemas and fixtures drafted, tag and consumer sign-off pending) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
+Done: A-001 (decision log) and A-002 (requirements and traceability), reviewed 2026-12-14. In review: A-003 (core and gateway contracts) and A-007 (policy format and engine decision). In progress: A-004 (grant, approval and audit contracts) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
 
 ## 2. What to do now
 
@@ -27,7 +27,7 @@ Start these first. They have no dependencies. Tasks with a bold id in the Needs 
 
 | Person | Start now | Unlocked next |
 |---|---|---|
-| **A** | [A-003](team-a-tasks.md#a-003--core-and-gateway-contracts), [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design), [A-056](team-a-tasks.md#a-056--security-acceptance-criteria-and-review-of-delegated-work) | [A-004](team-a-tasks.md#a-004--execution-authorization-approval-and-audit-contracts-release-v01), [A-007](team-a-tasks.md#a-007--policy-format-and-engine-decision), [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) (after the tasks on the left) |
+| **A** | [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design), [A-056](team-a-tasks.md#a-056--security-acceptance-criteria-and-review-of-delegated-work) | [A-004](team-a-tasks.md#a-004--execution-authorization-approval-and-audit-contracts-release-v01), [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) (after the tasks on the left) |
 | **B** | [B-003](team-b-tasks.md#b-003--amplify-plan-region-and-budget), [B-001](team-b-tasks.md#b-001--repository-ci-and-forbidden-path-checks), [B-005](team-b-tasks.md#b-005--amplify-skill-evidence-capture), [B-029](team-b-tasks.md#b-029--judging-criteria-and-submission-checklist) | [B-004](team-b-tasks.md#b-004--amplify-gen-2-scaffold-cognito-and-public-url) (after the tasks on the left) |
 | **C** | [C-001](team-c-tasks.md#c-001--openclaw-feasibility-spike) | [C-002](team-c-tasks.md#c-002--bedrock-model-and-knowledge-base-source), [C-004](team-c-tasks.md#c-004--ec2-host-docker-isolation-and-egress-proxy), [C-014](team-c-tasks.md#c-014--tool-definitions-and-manifest) (after the tasks on the left) |
 
@@ -44,9 +44,9 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | | **Phase 0: Foundation** | | | | |
 | [A-001](team-a-tasks.md#a-001--decision-log) | Decision log | P0 | S | - | DONE |
 | [A-002](team-a-tasks.md#a-002--requirements-and-traceability) | Requirements and traceability | P0 | M | - | DONE |
-| [A-003](team-a-tasks.md#a-003--core-and-gateway-contracts) | Core and gateway contracts | P0 | L | - | IN_PROGRESS |
+| [A-003](team-a-tasks.md#a-003--core-and-gateway-contracts) | Core and gateway contracts | P0 | L | - | REVIEW |
 | [A-004](team-a-tasks.md#a-004--execution-authorization-approval-and-audit-contracts-release-v01) | Execution authorization, approval and audit contracts, release v0.1 | P0 | L | A-003 | IN_PROGRESS |
-| [A-007](team-a-tasks.md#a-007--policy-format-and-engine-decision) | Policy format and engine decision | P0 | M | A-003 | NOT_STARTED |
+| [A-007](team-a-tasks.md#a-007--policy-format-and-engine-decision) | Policy format and engine decision | P0 | M | A-003 | REVIEW |
 | [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design) | Microsoft tenant verification and integration design | P0 | M | - | NOT_STARTED |
 | | **Phase 1: Core runtime** | | | | |
 | [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) | Agent identity and ticket-bound sessions | P0 | L | A-003 | NOT_STARTED |

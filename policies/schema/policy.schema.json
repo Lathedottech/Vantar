@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/ousssamarahmani/Vantar/policies/schema/policy.schema.json",
+  "title": "Vantar policy file (v1, draft)",
+  "description": "One policy file. The Policy Engine loads every file in policies/, evaluates all rules against the policy input (context and facts), and combines matches by precedence BLOCK, then REQUIRE_APPROVAL, then ALLOW. No match gives BLOCK. See policies/README.md and ADR-0008.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "policyId", "description", "defaultDecision", "rules"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "policyId": { "type": "string", "pattern": "^POL-[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "defaultDecision": { "const": "BLOCK" },
+    "rules": { "type": "array", "minItems": 1, "maxItems": 50, "items": { "$ref": "#/definitions/Rule" } }
+  },
+  "definitions": {
+    "FieldPath": {
+      "enum": [
+        "context.operation",
+        "context.agentId",
+        "context.toolId",
+        "context.targetResource.type",
+        "context.targetResource.id",
+        "context.delegatedIdentity.subjectType",
+        "context.capabilities",
+        "context.sessionCapabilities",
+        "facts.operationClass",
+        "facts.target.isInTicketScope",
+        "facts.target.isProtectedIdentity",
+        "facts.target.isEligibleTestDevice",
+        "facts.target.deviceOwnedByTicketOwner",
+        "facts.tool.isApproved",
+        "facts.tool.integrityMatch",
+        "facts.tool.isQuarantined",
+        "facts.tool.isCanary",
+        "facts.session.isQuarantined"
+      ]
+    },
+    "Condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "op", "value"],
+      "properties": {
+        "field": { "$ref": "#/definitions/FieldPath" },
+        "op": { "enum": ["eq", "ne", "in", "notIn", "contains"] },
+        "value": {
+          "anyOf": [
+            { "type": "boolean" },
+            { "type": "string", "minLength": 1, "maxLength": 128 },
+            { "type": "array", "minItems": 1, "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 128 } }
+          ]
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "op": { "enum": ["in", "notIn"] } }, "required": ["op"] }, "then": { "properties": { "value": { "type": "array" } } } },
+        { "if": { "properties": { "op": { "enum": ["eq", "ne"] } }, "required": ["op"] }, "then": { "properties": { "value": { "type": ["string", "boolean"] } } } },
+        { "if": { "properties": { "op": { "const": "contains" } }, "required": ["op"] }, "then": { "properties": { "value": { "type": "string" } } } }
+      ]
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruleId", "description", "when", "decision"],
+      "properties": {
+        "ruleId": { "type": "string", "pattern": "^R-[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["all"],
+          "properties": { "all": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "$ref": "#/definitions/Condition" } } }
+        },
+        "decision": { "enum": ["ALLOW", "REQUIRE_APPROVAL", "BLOCK"] },
+        "reasonCode": { "enum": ["TICKET_SCOPE", "NOT_PERMITTED", "TARGET_NOT_ELIGIBLE", "TOOL_INTEGRITY", "SESSION_INVALID"] },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "approval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["approverRole"],
+          "properties": {
+            "approverRole": { "const": "Approver" },
+            "expiresInSeconds": { "type": "integer", "minimum": 30, "maximum": 86400 }
+          }
+        },
+        "quarantine": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope"],
+          "properties": { "scope": { "enum": ["TOOL", "SESSION"] } }
+        },
+        "signal": { "const": "CANARY" }
+      },
+      "allOf": [
+        { "if": { "properties": { "decision": { "const": "BLOCK" } }, "required": ["decision"] }, "then": { "required": ["reasonCode", "message"], "not": { "required": ["approval"] } } },
+        { "if": { "properties": { "decision": { "const": "REQUIRE_APPROVAL" } }, "required": ["decision"] }, "then": { "required": ["approval", "message"], "not": { "anyOf": [{ "required": ["reasonCode"] }, { "required": ["quarantine"] }, { "required": ["signal"] }] } } },
+        { "if": { "properties": { "decision": { "const": "ALLOW" } }, "required": ["decision"] }, "then": { "not": { "anyOf": [{ "required": ["reasonCode"] }, { "required": ["approval"] }, { "required": ["quarantine"] }, { "required": ["signal"] }] } } }
+      ]
+    }
+  }
+}

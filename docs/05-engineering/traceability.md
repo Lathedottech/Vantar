@@ -1,6 +1,6 @@
 # Traceability
 
-Status: draft v0.1 (task A-002). Reverse indexes generated from [requirements](../../.kiro/specs/runtime-authority/requirements.md). Forward detail (statement, source, tasks) is in that file and is not repeated here.
+Status: draft v0.1 (task A-002). Reverse indexes built from [requirements](../../.kiro/specs/runtime-authority/requirements.md). Forward detail (statement, source, tasks) is in that file and is not repeated here.
 
 ## Security invariants to requirements
 
@@ -46,6 +46,8 @@ Status: draft v0.1 (task A-002). Reverse indexes generated from [requirements](.
 | UC-01 | REQ-ID-002, REQ-ID-003, REQ-AU-002, REQ-PO-003, REQ-EX-004, REQ-AD-001, REQ-AD-004, REQ-AG-003 |
 | UC-02 | REQ-GW-003, REQ-PO-005, REQ-AP-001, REQ-AP-002, REQ-AP-003, REQ-AP-004, REQ-EX-001, REQ-EX-005, REQ-AD-004, REQ-AG-003 |
 | UC-03 | REQ-GW-004, REQ-PO-003, REQ-PO-004, REQ-TI-001, REQ-TI-002, REQ-TI-003, REQ-EX-003, REQ-AD-004 |
+
+Task lists per use case: [use-cases](../00-overview/use-cases.md) section 5.
 
 ## Tasks to requirements
 
@@ -98,7 +100,7 @@ Status: draft v0.1 (task A-002). Reverse indexes generated from [requirements](.
 
 ## Coverage
 
-- Requirements: 42. Every INV-01 to INV-11 and every SEC-01 to SEC-16 is cited by at least one requirement (checked when this file was generated).
+- Requirements: 42. Every INV-01 to INV-11 and every SEC-01 to SEC-16 is cited by at least one requirement (checked at review on 2026-12-14).
 - No requirement is verified yet. Tests do not exist.
 - Tasks without a requirement here are enabling work (decision log, task coordination, documentation). They are not gaps.
-
+- Maintenance: this file and the requirements file are edited by hand. Change both together.

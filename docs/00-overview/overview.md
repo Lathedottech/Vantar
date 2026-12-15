@@ -87,7 +87,7 @@ Selections are proposals. Compute choices are not final. See [AWS reference arch
 | Tests | None. Test strategy drafted. |
 | Hackathon evidence (Amplify Skill, demo video, article) | Not started |
 
-Open decisions are tracked in the decision log (to be created, A-001).
+Open decisions are tracked in the [decision log](../01-architecture/decision-log.md).
 
 ## 9. Where to go next
 

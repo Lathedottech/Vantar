@@ -1,6 +1,6 @@
 # Decision Log
 
-Status: draft v0.1, task A-001.
+Status: v0.1, task A-001, reviewed 2026-12-14 (69 entries).
 
 This log lists every project decision found in the design documents, with its owner and the task that closes it. It records what each source document says and adds no new decisions. When a decision changes state, update its row and keep the Id.
 
@@ -88,3 +88,6 @@ Closing task: for DECIDED rows, the task that implements or verifies the decisio
 | D-064 | Accepted format of Amplify Skill evidence | B | B-005 | [hackathon-strategy](../00-overview/hackathon-strategy.md) section 4.1, [integration-plan](../06-team/integration-plan.md) R16 | External. Evidence goes under `docs/07-submission/evidence/` |
 | D-065 | Must the agent host stay running during judging? What may change after the deadline? | B | B-029 | [hackathon-timeline](../07-submission/hackathon-timeline.md) section 9 | External |
 | D-066 | GitHub settings: branch protection, CODEOWNERS activation, repository topics and description | B | B-001 | [team-b-tasks](../06-team/team-b-tasks.md) B-001 | Branch protection and CODEOWNERS are in B-001. No document specifies topics or description |
+| D-067 | Credential rotation: Graph certificate validity and rotation runbook, KMS grant key rotation policy, and confirmation of Secrets Manager as the secret store | A | A-023 | [entra-graph-integration](../03-microsoft/entra-graph-integration.md) section 6, [iam-security-model](../02-aws/iam-security-model.md) section 3, [ADR-0003](architecture-decisions/0003-graph-credentials-only-in-vantar-backend.md) | Found in review of A-001 |
+| D-068 | Vulnerability reporting channel in SECURITY.md (GitHub private reporting or a named address) | Team | B-001 | [SECURITY.md](../../SECURITY.md) | Found in review of A-001. Depends on D-066 |
+| D-069 | Lifetimes for session tokens, grants and approvals (values set in configuration) | A | A-013 | [coding-standards](../05-engineering/coding-standards.md) section 7, [api-contracts](../05-engineering/api-contracts.md) section 5 | Found in review of A-001. Approval TTL is also used by A-042 |

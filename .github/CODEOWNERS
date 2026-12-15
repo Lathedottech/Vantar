@@ -1,0 +1,42 @@
+# Owners from docs/06-team/responsibilities.md section 4.
+# Replace each placeholder with the GitHub username or team of that member.
+# A = Team A (architecture, security), B = Team B (fullstack, AWS), C = Team C (agent runtime).
+# Placeholders must be replaced before merge. GitHub reports unknown owners in the CODEOWNERS check.
+
+# Contracts, policy and authority decisions: A
+/packages/contracts/            @ousssamarahmani
+/policies/                      @ousssamarahmani
+/services/runtime-gateway/      @ousssamarahmani
+/services/authority-engine/     @ousssamarahmani
+/services/policy-engine/        @ousssamarahmani
+/packages/agent-identity/       @ousssamarahmani
+/docs/01-architecture/         @ousssamarahmani
+/docs/03-microsoft/            @ousssamarahmani
+
+# Adapters, audit, approval: B, reviewed by A
+/services/execution-adapters/   @HammaBG @ousssamarahmani
+/packages/audit-events/         @HammaBG @ousssamarahmani
+/services/approval-service/     @HammaBG @ousssamarahmani
+
+# MCP surface and tool registry: C, reviewed by A
+/services/mcp-server/           @OWNER_C @ousssamarahmani
+/packages/tool-registry/        @OWNER_C @ousssamarahmani
+
+# Security tests: A, with per-test ownership in the test strategy
+/tests/security/                @ousssamarahmani @HammaBG @OWNER_C
+
+# Workspace, AWS, CI: B
+/apps/workspace/                @HammaBG
+/infrastructure/amplify/        @HammaBG @ousssamarahmani
+/infrastructure/aws/            @HammaBG @ousssamarahmani
+/infrastructure/monitoring/     @HammaBG
+/docs/02-aws/                  @HammaBG
+/.github/                       @HammaBG @ousssamarahmani
+/scripts/checks/                @HammaBG @ousssamarahmani
+
+# Agent runtime and host: C, egress and tool exposure reviewed by A
+/apps/agent-host/               @OWNER_C
+/infrastructure/agent-ec2/      @OWNER_C @ousssamarahmani
+/agent/                         @OWNER_C
+/docs/04-agent/                 @OWNER_C
+/tests/end-to-end/              @OWNER_C

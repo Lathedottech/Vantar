@@ -72,11 +72,11 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 ### Phase 1: Core runtime foundation
 
 ### A-013 · Agent identity and ticket-bound sessions
-`Phase 1 · P0 · L · MVP_REQUIRED · REVIEW · Depends: A-003 · Replaces: TASK-202, A-014 · Labels: team-a, security, backend`
+`Phase 1 · P0 · L · MVP_REQUIRED · DONE · Depends: A-003 · Replaces: TASK-202, A-014 · Labels: team-a, security, backend`
 **Objective and scope:** Issue, hash, validate, expire and revoke agent and session tokens. Implement `/agent/sessions` logic: next ticket assigned to the agent, delegated identity from the ticket record, short-lived session token bound to agent and ticket. Storage uses B-007 tables, in-memory first.
 **Deliverables:** `packages/agent-identity` and session service, tests.
-- [ ] Missing, unknown, revoked, disabled-agent and expired tokens are rejected. A caller-supplied ticket or identity is ignored.
-- [ ] A session token cannot be used for another ticket.
+- [x] Missing, unknown, revoked, disabled-agent and expired tokens are rejected. A caller-supplied ticket or identity is ignored.
+- [x] A session token cannot be used for another ticket.
 
 ### A-015 · Authority Context and protected resource resolution
 `Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: A-003, A-013 · Replaces: TASK-111, TASK-203, A-010, A-027 · Labels: team-a, security, backend`
@@ -271,8 +271,8 @@ As of 2026-12-14. Three tasks are complete (A-001, A-002, A-003). A-003 accepted
 | NOT_STARTED | 19 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 2 |
-| DONE | 3 |
+| REVIEW | 1 |
+| DONE | 4 |
 | **Total** | **25** |
 
 | Scope class | Tasks | Person-days |
@@ -285,4 +285,4 @@ As of 2026-12-14. Three tasks are complete (A-001, A-002, A-003). A-003 accepted
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 6 | 6 | 1 | 4 | 4 | 1 | 0 | 2 |
 
-Done: A-001, A-002 (reviewed 2026-12-14), A-003 (accepted by owner 2026-12-15; OpenClaw confirmation tracked as D-057). In review: A-007, A-013. In progress: A-004.
+Done: A-001, A-002, A-003, A-013. In review: A-007. In progress: A-004.

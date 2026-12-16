@@ -79,7 +79,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [x] A session token cannot be used for another ticket.
 
 ### A-015 · Authority Context and protected resource resolution
-`Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: A-003, A-013 · Replaces: TASK-111, TASK-203, A-010, A-027 · Labels: team-a, security, backend`
+`Phase 1 · P0 · L · MVP_REQUIRED · REVIEW · Depends: A-003, A-013 · Replaces: TASK-111, TASK-203, A-010, A-027 · Labels: team-a, security, backend`
 **Objective and scope:** Build the Authority Context with server-set fields. Resolve ticket owner, protected identity, device owner and eligible test device from Vantar registries with no Microsoft call for ownership. Include unit fixtures.
 **Deliverables:** `services/authority-engine` context and resolver modules, registries loader, tests.
 - [ ] Model-supplied identity, capabilities and policy version are ignored. Unverifiable fields give `BLOCK`.
@@ -268,10 +268,10 @@ As of 2026-12-14. Three tasks are complete (A-001, A-002, A-003). A-003 accepted
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 19 |
+| NOT_STARTED | 18 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 1 |
+| REVIEW | 2 |
 | DONE | 4 |
 | **Total** | **25** |
 
@@ -285,4 +285,4 @@ As of 2026-12-14. Three tasks are complete (A-001, A-002, A-003). A-003 accepted
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 6 | 6 | 1 | 4 | 4 | 1 | 0 | 2 |
 
-Done: A-001, A-002, A-003, A-013. In review: A-007. In progress: A-004.
+Done: A-001, A-002, A-003, A-013. In review: A-007, A-015. In progress: A-004.

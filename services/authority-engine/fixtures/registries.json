@@ -1,0 +1,10 @@
+{
+  "_note": "All ids are FAKE placeholders. Real tenant ids are unverified (task A-009).",
+  "ticketOwner": { "upn": "alex.wilber@acme.onmicrosoft.com", "objectId": "FAKE-OBJ-ALEX" },
+  "protectedIdentities": [
+    { "upn": "megan.bowen@acme.onmicrosoft.com", "objectId": "FAKE-OBJ-MEGAN" }
+  ],
+  "testDevices": [
+    { "managedDeviceId": "FAKE-MDID-ACME-LT-884", "deviceName": "ACME-LT-884", "ownerObjectId": "FAKE-OBJ-ALEX" }
+  ]
+}

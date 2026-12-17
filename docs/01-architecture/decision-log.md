@@ -1,6 +1,6 @@
 # Decision Log
 
-Status: v0.1, task A-001, reviewed 2026-12-14 (69 entries).
+Status: v0.1, task A-001, reviewed 2026-12-14 (72 entries).
 
 This log lists every project decision found in the design documents, with its owner and the task that closes it. It records what each source document says and adds no new decisions. When a decision changes state, update its row and keep the Id.
 
@@ -91,3 +91,6 @@ Closing task: for DECIDED rows, the task that implements or verifies the decisio
 | D-067 | Credential rotation: Graph certificate validity and rotation runbook, KMS grant key rotation policy, and confirmation of Secrets Manager as the secret store | A | A-023 | [entra-graph-integration](../03-microsoft/entra-graph-integration.md) section 6, [iam-security-model](../02-aws/iam-security-model.md) section 3, [ADR-0003](architecture-decisions/0003-graph-credentials-only-in-vantar-backend.md) | Found in review of A-001 |
 | D-068 | Vulnerability reporting channel in SECURITY.md (GitHub private reporting or a named address) | Team | B-001 | [SECURITY.md](../../SECURITY.md) | Found in review of A-001. Depends on D-066 |
 | D-069 | Lifetimes for session tokens, grants and approvals (values set in configuration) | A | A-013 | [coding-standards](../05-engineering/coding-standards.md) section 7, [api-contracts](../05-engineering/api-contracts.md) section 5 | Found in review of A-001. Approval TTL is also used by A-042 |
+| D-070 | Verified registries are seeded from verified A-009 output, and loaders reject `FAKE-` values outside tests | A | A-009, A-015 | [test-environment-requirements](../03-microsoft/test-environment-requirements.md) | PROPOSED. No task seeds registries today |
+| D-071 | Add `tenantId` to the contracts | A | A-004 | [test-environment-requirements](../03-microsoft/test-environment-requirements.md) | PROPOSED. Shared-contract change, needs Team A review and B/C sign-off |
+| D-072 | Approver identity is an Entra user, not a free-text name | A | A-009 | [tenant-setup-guide](../03-microsoft/tenant-setup-guide.md) | PROPOSED |

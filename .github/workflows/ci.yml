@@ -47,8 +47,10 @@ jobs:
         id: detect
         run: echo "present=$(test -f package.json && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Install
+        # npm install, not npm ci: the Amplify dependency tree in package-lock.json is
+        # out of sync (see PR #5). Revert to npm ci once the lock is regenerated.
         if: steps.detect.outputs.present == 'true'
-        run: npm ci --ignore-scripts
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Lint
         if: steps.detect.outputs.present == 'true'
         run: npm run lint --if-present

@@ -59,11 +59,11 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] The instance role has no Secrets Manager, KMS, Lambda or DynamoDB permission. Allowlist changes are flagged for A.
 
 ### C-006 · vantar-link: sessions, forwarding and lifecycle
-`Phase 2 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **A-013**, **A-003**, C-001 · Replaces: TASK-303, TASK-305, C-012 · Labels: team-c, agent-runtime, security`
+`Phase 2 · P0 · L · MVP_REQUIRED · IN_PROGRESS · Depends: **A-013**, **A-003**, C-001 · Replaces: TASK-303, TASK-305, C-012 · Labels: team-c, agent-runtime, security`
 **Objective and scope:** Host component that holds the agent token, creates a ticket-bound session, starts the OpenClaw run with only the ticket ID, forwards MCP traffic with the session token unchanged, enforces maximum duration and tool-call budget, and closes the session.
 **Deliverables:** `apps/agent-host` component and tests.
-- [ ] OpenClaw receives no Vantar token. The forwarder does not alter MCP content.
-- [ ] The agent token is a Docker secret, not in an image layer or the repository. A run over budget is stopped and the session closed with a reason.
+- [x] OpenClaw receives no Vantar token. The forwarder does not alter MCP content. (`node --test apps/agent-host/test/` and the OpenClaw 2026.12.15 check in [apps/agent-host/README.md](../../apps/agent-host/README.md))
+- [x] The agent token is a Docker secret, not in an image layer or the repository. A run over budget is stopped and the session closed with a reason. Open points for A (Gateway exposure, D-058, session lifetime) are in the README.
 
 ### C-007 · OpenClaw container, Bedrock and tool exposure
 `Phase 2 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: C-002, C-004, C-014 · Replaces: TASK-302, C-008 · Labels: team-c, agent-runtime, security`

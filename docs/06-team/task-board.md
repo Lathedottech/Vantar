@@ -16,10 +16,10 @@ Also: [scope-summary](scope-summary.md) (effort and critical path), [integration
 |---|---|---|---|---|---|---|---|
 | **A** | 24 | 56 | 4 | 2 | 1 | 17 | 1 tasks, 1.5 days |
 | **B** | 23 | 45.5 | 0 | 0 | 0 | 23 | 5 tasks, 5.5 days |
-| **C** | 20 | 44 | 0 | 0 | 1 | 19 | 3 tasks, 2.5 days |
-| **Total** | 67 | 145.5 | 4 | 2 | 2 | 59 | 9 tasks, 9.5 days |
+| **C** | 20 | 44 | 0 | 4 | 1 | 15 | 3 tasks, 2.5 days |
+| **Total** | 67 | 145.5 | 4 | 6 | 2 | 55 | 9 tasks, 9.5 days |
 
-Done: A-001, A-002, A-003 (accepted by owner) and A-013 (agent identity and sessions, PR #4). In review: A-007 (policy format and engine decision) and A-015 (Authority Context and resource resolution). In progress: A-004 (grant, approval and audit contracts) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
+Done: A-001, A-002, A-003 (accepted by owner) and A-013 (agent identity and sessions, PR #4). In review: A-007 (policy format and engine decision), A-015 (Authority Context and resource resolution), C-001 (OpenClaw findings, proposed ADR-0009), C-014 (tool manifest), C-029 (MCP server) and C-006 (vantar-link). In progress: A-004 (grant, approval and audit contracts) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
 
 ## 2. What to do now
 
@@ -29,9 +29,9 @@ Start these first. They have no dependencies. Tasks with a bold id in the Needs 
 |---|---|---|
 | **A** | [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design), [A-056](team-a-tasks.md#a-056--security-acceptance-criteria-and-review-of-delegated-work) | [A-004](team-a-tasks.md#a-004--execution-authorization-approval-and-audit-contracts-release-v01), [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) (after the tasks on the left) |
 | **B** | [B-003](team-b-tasks.md#b-003--amplify-plan-region-and-budget), [B-001](team-b-tasks.md#b-001--repository-ci-and-forbidden-path-checks), [B-005](team-b-tasks.md#b-005--amplify-skill-evidence-capture), [B-029](team-b-tasks.md#b-029--judging-criteria-and-submission-checklist) | [B-004](team-b-tasks.md#b-004--amplify-gen-2-scaffold-cognito-and-public-url) (after the tasks on the left) |
-| **C** | [C-001](team-c-tasks.md#c-001--openclaw-feasibility-spike) | [C-002](team-c-tasks.md#c-002--bedrock-model-and-knowledge-base-source), [C-004](team-c-tasks.md#c-004--ec2-host-docker-isolation-and-egress-proxy), [C-014](team-c-tasks.md#c-014--tool-definitions-and-manifest) (after the tasks on the left) |
+| **C** | Review follow-up for C-001, C-014, C-029 and C-006 | [C-002](team-c-tasks.md#c-002--bedrock-model-and-knowledge-base-source), [C-004](team-c-tasks.md#c-004--ec2-host-docker-isolation-and-egress-proxy) (after **B-003**); [C-030](team-c-tasks.md#c-030--mcp-protocol-and-attack-regression-tests) (after **A-019**) |
 
-Priority order across the team: **A-003, A-009, B-003, C-001, B-001**. A-003 unblocks B and C. C has only C-001 ready, so C also prepares for C-002, C-004 and C-014.
+Priority order across the team: **A-003, A-009, B-003, C-001, B-001**. A-003 unblocks B and C. Team C's next tasks wait on B-003 (C-002, C-004) and on A's review of C-014, which A-019 and A-037 need.
 
 ## 3. Team A : Authority Architecture and Security
 
@@ -124,14 +124,14 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | ID | Task | Pri | Size | Needs | Status |
 |---|---|---|---|---|---|
 | | **Phase 0: Foundation** | | | | |
-| [C-001](team-c-tasks.md#c-001--openclaw-feasibility-spike) | OpenClaw feasibility spike | P0 | M | - | NOT_STARTED |
+| [C-001](team-c-tasks.md#c-001--openclaw-feasibility-spike) | OpenClaw feasibility spike | P0 | M | - | REVIEW |
 | [C-002](team-c-tasks.md#c-002--bedrock-model-and-knowledge-base-source) | Bedrock model and Knowledge Base source | P0 | M | **B-003** | NOT_STARTED |
 | | **Phase 1: Core runtime** | | | | |
-| [C-014](team-c-tasks.md#c-014--tool-definitions-and-manifest) | Tool definitions and manifest | P0 | M | **A-003** | IN_PROGRESS |
-| [C-029](team-c-tasks.md#c-029--mcp-server-protocol-surface) | MCP server protocol surface | P0 | L | **A-003**, C-014 | IN_PROGRESS |
+| [C-014](team-c-tasks.md#c-014--tool-definitions-and-manifest) | Tool definitions and manifest | P0 | M | **A-003** | REVIEW |
+| [C-029](team-c-tasks.md#c-029--mcp-server-protocol-surface) | MCP server protocol surface | P0 | L | **A-003**, C-014 | REVIEW |
 | | **Phase 2: Agent runtime** | | | | |
 | [C-004](team-c-tasks.md#c-004--ec2-host-docker-isolation-and-egress-proxy) | EC2 host, Docker isolation and egress proxy | P0 | L | **B-003**, C-001 | NOT_STARTED |
-| [C-006](team-c-tasks.md#c-006--vantar-link-sessions-forwarding-and-lifecycle) | vantar-link: sessions, forwarding and lifecycle | P0 | L | **A-013**, **A-003**, C-001 | IN_PROGRESS |
+| [C-006](team-c-tasks.md#c-006--vantar-link-sessions-forwarding-and-lifecycle) | vantar-link: sessions, forwarding and lifecycle | P0 | L | **A-013**, **A-003**, C-001 | REVIEW |
 | [C-007](team-c-tasks.md#c-007--openclaw-container-bedrock-and-tool-exposure) | OpenClaw container, Bedrock and tool exposure | P0 | L | C-002, C-004, C-014 | NOT_STARTED |
 | [C-009](team-c-tasks.md#c-009--mcp-client-connection-and-first-mediated-call) | MCP client connection and first mediated call | P0 | M | C-006, C-007, C-029, **A-019**, **B-010** | NOT_STARTED |
 | [C-010](team-c-tasks.md#c-010--claw-sd-01-instruction-files-validated) | Claw-SD-01 instruction files validated | P0 | M | C-007 | IN_PROGRESS |

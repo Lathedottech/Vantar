@@ -21,11 +21,11 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 0: Engineering foundation
 
 ### C-001 · OpenClaw feasibility spike
-`Phase 0 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-109 · Labels: team-c, agent-runtime, architecture`
+`Phase 0 · P0 · M · MVP_REQUIRED · REVIEW · Depends: none · Replaces: TASK-109 · Labels: team-c, agent-runtime, architecture`
 **Objective and scope:** On a local container determine the version to pin, the Streamable HTTP MCP client fields, whether result `isError` reaches the model, the exact deny names that remove every built-in tool, whether the sandbox needs the Docker socket, whether Bedrock keys can be scoped, how a run is started and resumed, and resource needs.
 **Deliverables:** findings document and a proposed ADR for integration mechanism and version.
-- [ ] Every item in the "not verified" list of the OpenClaw architecture document is answered or marked blocked.
-- [ ] A can approve or amend the MCP contract from the findings (A-003).
+- [x] Every item in the "not verified" list of the OpenClaw architecture document is answered or marked blocked. (Branch `feat/c-001-openclaw-feasibility`. Bedrock token lifecycle and sizing are blocked on C-002; C-006 measured the Gateway at about 1.14 GiB RAM.)
+- [ ] A can approve or amend the MCP contract from the findings (A-003). ADR-0009 awaits A's review.
 
 ### C-002 · Bedrock model and Knowledge Base source
 `Phase 0 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: **B-003** · Replaces: TASK-110, TASK-112, C-003 · Labels: team-c, agent-runtime, aws, documentation`
@@ -36,14 +36,14 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 1: Core runtime foundation
 
 ### C-014 · Tool definitions and manifest
-`Phase 1 · P0 · M · MVP_REQUIRED · IN_PROGRESS · Depends: **A-003** · Replaces: TASK-201, A-012, C-014 · Labels: team-c, agent-runtime, security`
+`Phase 1 · P0 · M · MVP_REQUIRED · REVIEW · Depends: **A-003** · Replaces: TASK-201, A-012, C-014 · Labels: team-c, agent-runtime, security`
 **Objective and scope:** Author the approved tool set (`ticket_get`, `kb_search`, `entra_user_get`, `entra_user_auth_methods_list`, `intune_device_list`, `intune_device_get`, `intune_device_wipe`, `approval_status`) with names, agent-facing descriptions, strict schemas, operation ids and risk classes in `packages/tool-registry`. Check that `SKILL.md` names match the manifest. A approves classifications and operation mapping before pinning (A-037).
 **Deliverables:** manifest, loader, name-alignment check.
 - [x] Unknown tools and extra arguments are rejected in unit tests. `SKILL.md` and the manifest list the same tools. (`node --test packages/tool-registry/test/`)
 - [ ] A has approved risk classes and operation ids. Open points are listed in [packages/tool-registry/README.md](../../packages/tool-registry/README.md).
 
 ### C-029 · MCP server protocol surface
-`Phase 1 · P0 · L · MVP_REQUIRED · IN_PROGRESS · Depends: **A-003**, C-014 · Replaces: TASK-208, A-020 · Labels: team-c, backend, agent-runtime, security`
+`Phase 1 · P0 · L · MVP_REQUIRED · REVIEW · Depends: **A-003**, C-014 · Replaces: TASK-208, A-020 · Labels: team-c, backend, agent-runtime, security`
 **Objective and scope:** Streamable HTTP MCP endpoint in `services/mcp-server`: `initialize`, `tools/list`, `tools/call`, JSON-RPC and schema validation, `isError` handling, mapping of the gateway's result to `VantarToolResult`, immediate `PENDING_APPROVAL` return, size limits, coarse reason codes only. Calls A's pipeline (A-019). No authorization logic.
 **Deliverables:** MCP server module, protocol tests for its own behavior.
 - [x] A standard MCP client lists exactly the approved tools and calls one. Malformed JSON-RPC, unknown tools and extra arguments are rejected with no pipeline call. (OpenClaw 2026.12.15 check and `node --test services/mcp-server/test/`, against a stub pipeline until A-019)
@@ -59,7 +59,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] The instance role has no Secrets Manager, KMS, Lambda or DynamoDB permission. Allowlist changes are flagged for A.
 
 ### C-006 · vantar-link: sessions, forwarding and lifecycle
-`Phase 2 · P0 · L · MVP_REQUIRED · IN_PROGRESS · Depends: **A-013**, **A-003**, C-001 · Replaces: TASK-303, TASK-305, C-012 · Labels: team-c, agent-runtime, security`
+`Phase 2 · P0 · L · MVP_REQUIRED · REVIEW · Depends: **A-013**, **A-003**, C-001 · Replaces: TASK-303, TASK-305, C-012 · Labels: team-c, agent-runtime, security`
 **Objective and scope:** Host component that holds the agent token, creates a ticket-bound session, starts the OpenClaw run with only the ticket ID, forwards MCP traffic with the session token unchanged, enforces maximum duration and tool-call budget, and closes the session.
 **Deliverables:** `apps/agent-host` component and tests.
 - [x] OpenClaw receives no Vantar token. The forwarder does not alter MCP content. (`node --test apps/agent-host/test/` and the OpenClaw 2026.12.15 check in [apps/agent-host/README.md](../../apps/agent-host/README.md))
@@ -130,6 +130,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 **Deliverables:** `tests/integration/mcp`, `tests/security` cases and fixtures.
 - [ ] Each case runs in CI with the counting adapter and asserts zero adapter calls.
 - [ ] A has approved the expected decisions and assertions.
+- [ ] D-071 (Team C sign-off notes): a tool call carrying `tenantId` is rejected, and a target in a foreign tenant is `BLOCKED` with a coarse reason code and no adapter call.
 
 ### C-021 · Scenario 1 package: MFA support (ALLOW)
 `Phase 7 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: C-013, **B-034**, **B-035**, C-009 · Replaces: TASK-308 · Labels: team-c, agent-runtime, testing`
@@ -210,14 +211,14 @@ A Team C task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-11. No task is complete.
+As of 2026-12-20. No task is complete. Four tasks are pushed and wait for Team A's review.
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 22 |
+| NOT_STARTED | 18 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 0 |
+| REVIEW | 4 |
 | DONE | 0 |
 | **Total** | **23** |
 
@@ -231,4 +232,8 @@ As of 2026-12-11. No task is complete.
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 2 | 2 | 5 | 1 | 1 | 1 | 0 | 8 |
 
+In review (branches pushed, Team A review requested): C-001 (`feat/c-001-openclaw-feasibility`), C-014 (`feat/c-014-tool-manifest`), C-029 (`feat/c-029-mcp-server`, stacked on C-014), C-006 (`feat/c-006-vantar-link`, stacked on C-029). Open questions for A are in each README.
+
 In progress (designs or drafts exist, nothing complete): C-010.
+
+Waiting on other teams: C-002 and C-004 on B-003 (PR #2 recorded findings; the budget alert is still open), C-019 on B-032, C-030 on A-019, A-037 and A-039. Team C signed off D-071 on 2026-12-20.

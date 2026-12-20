@@ -72,3 +72,15 @@ Action before step 1 of the deployment sequence: confirm with the hackathon rule
 | Amplify Gen 2 documentation | https://docs.amplify.aws/ | Not read | Custom resources, function access to Data, to verify |
 
 Technical statements in this document set that rely on sources marked "Not read" come from general knowledge of the services and must be checked before the corresponding deployment step.
+
+## 6. Decisions recorded for B-003 (2026-12-20)
+
+| Item | Decision or status |
+|---|---|
+| Region | eu-central-1 (Frankfurt). Confirmed by the owner. Identity Center and the Bedrock models in C-002 are available there. Team A review still to be recorded. |
+| Budget | Vantar-Hackathon, cost budget, monthly, 5 USD, whole account, created in the console (Budgets, Billing and Cost Management). Verified with the Vantar-Developer role on 2026-12-20. HealthStatus HEALTHY. |
+| Budget alerts | Actual cost above 50%, 80% and 100%, plus forecast above 100%, sent to both members. Alert values at 5 USD: 2.50, 4, 5 and 5 USD. |
+| Spend at check time | 0 USD actual (Cost Explorer, 2026-12-01 to 2026-12-21). The budget forecast showed 12.10 USD, which is AWS's forecast, not spend. Owner kept 5 USD knowing the forecast alert may fire early. |
+| BCU question | Open. Question for AWS Support (Billing), sent or to be sent, case number to record: whether the 100 BCU-hour Basic allowance covers Cognito, AppSync and DynamoDB, or only Amplify compute and the PostgreSQL data API. Answer and case number to be recorded here when received. |
+
+B-003 stays IN_PROGRESS until the BCU answer is recorded.

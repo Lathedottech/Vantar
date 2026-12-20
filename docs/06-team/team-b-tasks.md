@@ -230,7 +230,7 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-17. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5), B-029 (PR open). In progress: B-003, open for region, budget alert and BCU answer.
+As of 2026-12-20. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5), B-029 (PR open). In progress: B-003 (PR open; region and budget recorded).
 
 | Status | Tasks |
 |---|---|

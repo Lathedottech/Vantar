@@ -128,7 +128,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [C-002](team-c-tasks.md#c-002--bedrock-model-and-knowledge-base-source) | Bedrock model and Knowledge Base source | P0 | M | **B-003** | NOT_STARTED |
 | | **Phase 1: Core runtime** | | | | |
 | [C-014](team-c-tasks.md#c-014--tool-definitions-and-manifest) | Tool definitions and manifest | P0 | M | **A-003** | IN_PROGRESS |
-| [C-029](team-c-tasks.md#c-029--mcp-server-protocol-surface) | MCP server protocol surface | P0 | L | **A-003**, C-014 | NOT_STARTED |
+| [C-029](team-c-tasks.md#c-029--mcp-server-protocol-surface) | MCP server protocol surface | P0 | L | **A-003**, C-014 | IN_PROGRESS |
 | | **Phase 2: Agent runtime** | | | | |
 | [C-004](team-c-tasks.md#c-004--ec2-host-docker-isolation-and-egress-proxy) | EC2 host, Docker isolation and egress proxy | P0 | L | **B-003**, C-001 | NOT_STARTED |
 | [C-006](team-c-tasks.md#c-006--vantar-link-sessions-forwarding-and-lifecycle) | vantar-link: sessions, forwarding and lifecycle | P0 | L | **A-013**, **A-003**, C-001 | NOT_STARTED |

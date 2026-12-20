@@ -43,11 +43,11 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] A has approved risk classes and operation ids. Open points are listed in [packages/tool-registry/README.md](../../packages/tool-registry/README.md).
 
 ### C-029 · MCP server protocol surface
-`Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **A-003**, C-014 · Replaces: TASK-208, A-020 · Labels: team-c, backend, agent-runtime, security`
+`Phase 1 · P0 · L · MVP_REQUIRED · IN_PROGRESS · Depends: **A-003**, C-014 · Replaces: TASK-208, A-020 · Labels: team-c, backend, agent-runtime, security`
 **Objective and scope:** Streamable HTTP MCP endpoint in `services/mcp-server`: `initialize`, `tools/list`, `tools/call`, JSON-RPC and schema validation, `isError` handling, mapping of the gateway's result to `VantarToolResult`, immediate `PENDING_APPROVAL` return, size limits, coarse reason codes only. Calls A's pipeline (A-019). No authorization logic.
 **Deliverables:** MCP server module, protocol tests for its own behavior.
-- [ ] A standard MCP client lists exactly the approved tools and calls one. Malformed JSON-RPC, unknown tools and extra arguments are rejected with no pipeline call.
-- [ ] `BLOCKED` results carry only coarse reason codes. The module fails closed on any internal error.
+- [x] A standard MCP client lists exactly the approved tools and calls one. Malformed JSON-RPC, unknown tools and extra arguments are rejected with no pipeline call. (OpenClaw 2026.12.15 check and `node --test services/mcp-server/test/`, against a stub pipeline until A-019)
+- [x] `BLOCKED` results carry only coarse reason codes. The module fails closed on any internal error. Open points for A are in [services/mcp-server/README.md](../../services/mcp-server/README.md).
 
 ### Phase 2: Agent runtime integration
 

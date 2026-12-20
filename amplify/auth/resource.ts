@@ -8,4 +8,6 @@ export const auth = defineAuth({
     email: true,
   },
   groups: ["Admin", "Approver", "Viewer"],
+  // Approvers and Admins authorize destructive actions, so TOTP is required.
+  multifactor: { mode: "REQUIRED", totp: true, sms: false },
 });

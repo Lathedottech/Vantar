@@ -78,8 +78,8 @@ Technical statements in this document set that rely on sources marked "Not read"
 | Item | Decision or status |
 |---|---|
 | Region | eu-central-1 (Frankfurt). Confirmed by the owner. Identity Center and the Bedrock models in C-002 are available there. Team A review still to be recorded. |
-| Budget | Vantar-Hackathon, cost budget, monthly, 5 USD, whole account, created in the console (Budgets, Billing and Cost Management). Verified with the Vantar-Developer role on 2026-12-20. HealthStatus HEALTHY. |
-| Budget alerts | Actual cost above 50%, 80% and 100%, plus forecast above 100%, sent to both members. Alert values at 5 USD: 2.50, 4, 5 and 5 USD. |
+| Budget | Vantar-Hackathon, cost budget, monthly, whole account, created at 5 USD on 2026-12-20 and changed to 50 USD the same day by the owner. Verified from the CLI with the Vantar-Developer role: amount 50.00 USD, four notifications present (actual above 50%, 80%, 100%; forecast above 100%), all in state OK. Email recipients checked in the console, not from the CLI. |
+| Budget alerts | Actual cost above 50%, 80% and 100%, plus forecast above 100%. Thresholds are percentages, so at 50 USD they fire at 25, 40 and 50 USD, and the forecast at 50 USD. Sent to both members. |
 | Spend at check time | 0 USD actual (Cost Explorer, 2026-12-01 to 2026-12-21). The budget forecast showed 12.10 USD, which is AWS's forecast, not spend. Owner kept 5 USD knowing the forecast alert may fire early. |
 | BCU question | Open. Question for AWS Support (Billing), sent or to be sent, case number to record: whether the 100 BCU-hour Basic allowance covers Cognito, AppSync and DynamoDB, or only Amplify compute and the PostgreSQL data API. Answer and case number to be recorded here when received. |
 

@@ -1,0 +1,47 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "lan",
+    "port": 18789,
+    "auth": { "mode": "token" },
+    "http": { "endpoints": { "chatCompletions": { "enabled": true } } }
+  },
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "c006-local": {
+        "baseUrl": "http://c006-model:3334/v1",
+        "api": "openai-completions",
+        "auth": "none",
+        "models": [
+          {
+            "id": "fake",
+            "name": "C-006 local fake model",
+            "reasoning": false,
+            "input": ["text"],
+            "contextWindow": 8192,
+            "maxTokens": 256,
+            "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+          }
+        ]
+      }
+    }
+  },
+  "agents": { "defaults": { "model": { "primary": "c006-local/fake" } } },
+  "tools": {
+    "profile": "minimal",
+    "alsoAllow": ["bundle-mcp"],
+    "toolSearch": false,
+    "deny": ["group:openclaw"]
+  },
+  "mcp": {
+    "servers": {
+      "vantar": {
+        "url": "http://c006-link:8790/mcp",
+        "transport": "streamable-http",
+        "connectionTimeoutMs": 3000,
+        "requestTimeoutMs": 10000
+      }
+    }
+  }
+}

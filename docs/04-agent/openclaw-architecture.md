@@ -65,6 +65,8 @@ flowchart LR
 
 Because OpenClaw reaches Vantar only through `vantar-link`, the model never sees any Vantar credential, cannot choose its ticket, and cannot call another Vantar route.
 
+**[proposal, C-006, needs A review]** `vantar-link` starts runs through the OpenClaw Gateway's OpenAI-compatible endpoint (`POST /v1/chat/completions`, session key header per ticket). That requires the Gateway to listen on `agent_internal` (`gateway.bind: "lan"`, token auth) instead of localhost, and `vantar-link` to hold the OpenClaw Gateway token as a second Docker secret. That token is an operator credential for OpenClaw, not a Vantar credential. No port is published. Verified with `2026.12.15` on 2026-12-20; details in [apps/agent-host](../../apps/agent-host/README.md).
+
 ## 4. Workspace and configuration layout
 
 Deployed by C from this repository. Nothing here contains a secret.

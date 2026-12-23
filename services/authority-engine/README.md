@@ -9,3 +9,11 @@ Task A-015. Builds the Authority Context and policy facts from server data only.
 - `fixtures/registries.json` uses `FAKE-` ids because the real tenant ids are unverified (task A-009).
 
 Test: `node --test "services/authority-engine/test/*.test.ts"`
+
+## Trust boundary
+
+- `ok: true` means the context was built. It does not mean the action is authorized. Only the Policy Engine (A-016) produces ALLOW, REQUIRE_APPROVAL or BLOCK.
+- `input.session` must come from the trusted session store (A-013), never from agent input.
+- Exact matching applies at every boundary that feeds this module. Upstream normalization (case folding, trimming, decoding) is a defect.
+- Follow-ups for A-016: BLOCK `unresolved-user` targets for anything beyond reads, hard-BLOCK the `canary` class, and require `deviceOwnedByTicketOwner` for wipe.
+- `tenantId` is not on the context yet (D-071, pending cross-team approval).

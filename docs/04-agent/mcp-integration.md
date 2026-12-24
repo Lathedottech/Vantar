@@ -147,12 +147,10 @@ Illustrative only. Validate against the pinned version with `openclaw doctor`. S
     },
   },
   tools: {
-    allow: ["vantar__*"],                       // only the Vantar tools
-    deny: ["exec", "process", "read", "write", "edit", "apply_patch", "web_search",
-           "web_fetch", "browser", "message", "automations", "gateway", "plugins",
-           "openclaw", "nodes", "computer", "canvas", "memory_search", "memory_get",
-           "sessions_spawn"],                    // defense in depth, names to verify
-    sandbox: { tools: { alsoAllow: ["bundle-mcp"] } },
+    profile: "minimal",
+    alsoAllow: ["bundle-mcp"],
+    toolSearch: false,                           // removes tool_search/describe/dispatch controls
+    deny: ["group:openclaw"],
   },
   models: {
     providers: {
@@ -172,7 +170,7 @@ Illustrative only. Validate against the pinned version with `openclaw doctor`. S
 | Item | Owner | Task |
 |---|---|---|
 | Approve the two-level credential model and the `/agent/*` routes | A | A-003 |
-| Confirm the Streamable HTTP client fields and `isError` handling in the pinned OpenClaw version | C | C-001 |
+| Review the locally tested Streamable HTTP config and `isError` behavior | A | C-001 |
 | Final reason and error code names in contracts | A | A-003 |
 | Hash canonicalization and pinned-artifact location | A | C-014/A-037 |
 | Quarantine scope | A | decision log (U11) |

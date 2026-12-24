@@ -21,7 +21,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 0: Engineering foundation
 
 ### C-001 · OpenClaw feasibility spike
-`Phase 0 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-109 · Labels: team-c, agent-runtime, architecture`
+`Phase 0 · P0 · M · MVP_REQUIRED · IN_PROGRESS · Depends: none · Replaces: TASK-109 · Labels: team-c, agent-runtime, architecture`
 **Objective and scope:** On a local container determine the version to pin, the Streamable HTTP MCP client fields, whether result `isError` reaches the model, the exact deny names that remove every built-in tool, whether the sandbox needs the Docker socket, whether Bedrock keys can be scoped, how a run is started and resumed, and resource needs.
 **Deliverables:** findings document and a proposed ADR for integration mechanism and version.
 - [ ] Every item in the "not verified" list of the OpenClaw architecture document is answered or marked blocked.
@@ -210,12 +210,12 @@ A Team C task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-11. No task is complete.
+As of 2026-12-18. No task is complete.
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 22 |
-| IN_PROGRESS | 1 |
+| NOT_STARTED | 21 |
+| IN_PROGRESS | 2 |
 | BLOCKED | 0 |
 | REVIEW | 0 |
 | DONE | 0 |
@@ -231,4 +231,4 @@ As of 2026-12-11. No task is complete.
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 2 | 2 | 5 | 1 | 1 | 1 | 0 | 8 |
 
-In progress (designs or drafts exist, nothing complete): C-010.
+In progress (designs or drafts exist, nothing complete): C-001 (MCP, tool filtering and session-resume tests passed; Bedrock/resource sizing and A review remain), C-010.

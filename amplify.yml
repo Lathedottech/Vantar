@@ -1,0 +1,16 @@
+version: 1
+backend:
+  phases:
+    build:
+      commands:
+        # npm install until package-lock.json is regenerated (see PR #5).
+        - npm install --ignore-scripts --no-audit --no-fund
+        - npx ampx pipeline-deploy --branch $AWS_BRANCH --app-id $AWS_APP_ID
+frontend:
+  phases:
+    build:
+      commands: []
+  artifacts:
+    baseDirectory: apps/workspace
+    files:
+      - '**/*'

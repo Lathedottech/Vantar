@@ -15,11 +15,11 @@ Also: [scope-summary](scope-summary.md) (effort and critical path), [integration
 | Person | MVP tasks | MVP person-days | Done | In review | In progress | Not started | Optional or deferred |
 |---|---|---|---|---|---|---|---|
 | **A** | 24 | 56 | 4 | 2 | 1 | 17 | 1 tasks, 1.5 days |
-| **B** | 23 | 45.5 | 0 | 0 | 0 | 23 | 5 tasks, 5.5 days |
+| **B** | 23 | 45.5 | 2 | 2 | 1 | 18 | 5 tasks, 5.5 days |
 | **C** | 20 | 44 | 0 | 0 | 2 | 18 | 3 tasks, 2.5 days |
-| **Total** | 67 | 145.5 | 4 | 2 | 3 | 58 | 9 tasks, 9.5 days |
+| **Total** | 67 | 145.5 | 6 | 4 | 4 | 53 | 9 tasks, 9.5 days |
 
-Done: A-001, A-002, A-003 (accepted by owner) and A-013 (agent identity and sessions, PR #4). In review: A-007 (policy format and engine decision) and A-015 (Authority Context and resource resolution). In progress: A-004 (grant, approval and audit contracts), C-001 (local MCP, tool-filter and session tests passed; [findings and proposed ADR](../04-agent/openclaw-feasibility-findings.md)) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
+Done: A-001, A-002, A-003 (accepted by owner) A-013 (agent identity and sessions, PR #4) and A-015 (Authority Context and resource resolution, PR #7, Team A review on the PR). In review: A-007 (policy format and engine decision). In progress: A-004 (grant, approval and audit contracts), C-001 (local MCP, tool-filter and session tests passed; [findings and proposed ADR](../04-agent/openclaw-feasibility-findings.md)) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
 
 ## 2. What to do now
 
@@ -50,7 +50,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design) | Microsoft tenant verification and integration design | P0 | M | - | NOT_STARTED |
 | | **Phase 1: Core runtime** | | | | |
 | [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) | Agent identity and ticket-bound sessions | P0 | L | A-003 | DONE |
-| [A-015](team-a-tasks.md#a-015--authority-context-and-protected-resource-resolution) | Authority Context and protected resource resolution | P0 | L | A-003, A-013 | REVIEW |
+| [A-015](team-a-tasks.md#a-015--authority-context-and-protected-resource-resolution) | Authority Context and protected resource resolution | P0 | L | A-003, A-013 | DONE |
 | [A-016](team-a-tasks.md#a-016--policy-engine-core-with-ticket-ownership-policy) | Policy Engine core with ticket-ownership policy | P0 | L | A-007, A-015 | NOT_STARTED |
 | [A-018](team-a-tasks.md#a-018--grant-signing-and-verification) | Grant signing and verification | P0 | M | A-004 | NOT_STARTED |
 | [A-019](team-a-tasks.md#a-019--gateway-decision-pipeline-with-stub-adapters) | Gateway decision pipeline with stub adapters | P0 | L | A-013, A-015, A-016, A-018, **C-014** | NOT_STARTED |
@@ -84,11 +84,11 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | ID | Task | Pri | Size | Needs | Status |
 |---|---|---|---|---|---|
 | | **Phase 0: Foundation** | | | | |
-| [B-001](team-b-tasks.md#b-001--repository-ci-and-forbidden-path-checks) | Repository, CI and forbidden-path checks | P0 | L | - | NOT_STARTED |
-| [B-003](team-b-tasks.md#b-003--amplify-plan-region-and-budget) | Amplify plan, region and budget | P0 | S | - | NOT_STARTED |
-| [B-004](team-b-tasks.md#b-004--amplify-gen-2-scaffold-cognito-and-public-url) | Amplify Gen 2 scaffold, Cognito and public URL | P0 | L | B-001, B-003 | NOT_STARTED |
-| [B-005](team-b-tasks.md#b-005--amplify-skill-evidence-capture) | Amplify Skill evidence capture | P0 | S | - | NOT_STARTED |
-| [B-029](team-b-tasks.md#b-029--judging-criteria-and-submission-checklist) | Judging criteria and submission checklist | P0 | S | - | NOT_STARTED |
+| [B-001](team-b-tasks.md#b-001--repository-ci-and-forbidden-path-checks) | Repository, CI and forbidden-path checks | P0 | L | - | DONE |
+| [B-003](team-b-tasks.md#b-003--amplify-plan-region-and-budget) | Amplify plan, region and budget | P0 | S | - | IN_PROGRESS |
+| [B-004](team-b-tasks.md#b-004--amplify-gen-2-scaffold-cognito-and-public-url) | Amplify Gen 2 scaffold, Cognito and public URL | P0 | L | B-001, B-003 | REVIEW |
+| [B-005](team-b-tasks.md#b-005--amplify-skill-evidence-capture) | Amplify Skill evidence capture | P0 | S | - | DONE |
+| [B-029](team-b-tasks.md#b-029--judging-criteria-and-submission-checklist) | Judging criteria and submission checklist | P0 | S | - | REVIEW |
 | | **Phase 1: Core runtime** | | | | |
 | [B-007](team-b-tasks.md#b-007--data-models-session-and-audit-tables-kms-key) | Data models, session and audit tables, KMS key | P0 | L | **A-003**, **A-004**, B-004 | NOT_STARTED |
 | [B-010](team-b-tasks.md#b-010--gateway-hosting) | Gateway hosting | P0 | M | **A-003**, B-004 | NOT_STARTED |

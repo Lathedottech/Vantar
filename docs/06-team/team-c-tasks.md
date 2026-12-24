@@ -36,11 +36,11 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 1: Core runtime foundation
 
 ### C-014 · Tool definitions and manifest
-`Phase 1 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: **A-003** · Replaces: TASK-201, A-012, C-014 · Labels: team-c, agent-runtime, security`
+`Phase 1 · P0 · M · MVP_REQUIRED · IN_PROGRESS · Depends: **A-003** · Replaces: TASK-201, A-012, C-014 · Labels: team-c, agent-runtime, security`
 **Objective and scope:** Author the approved tool set (`ticket_get`, `kb_search`, `entra_user_get`, `entra_user_auth_methods_list`, `intune_device_list`, `intune_device_get`, `intune_device_wipe`, `approval_status`) with names, agent-facing descriptions, strict schemas, operation ids and risk classes in `packages/tool-registry`. Check that `SKILL.md` names match the manifest. A approves classifications and operation mapping before pinning (A-037).
 **Deliverables:** manifest, loader, name-alignment check.
-- [ ] Unknown tools and extra arguments are rejected in unit tests. `SKILL.md` and the manifest list the same tools.
-- [ ] A has approved risk classes and operation ids.
+- [x] Unknown tools and extra arguments are rejected in unit tests. `SKILL.md` and the manifest list the same tools. (`node --test packages/tool-registry/test/`)
+- [ ] A has approved risk classes and operation ids. Open points are listed in [packages/tool-registry/README.md](../../packages/tool-registry/README.md).
 
 ### C-029 · MCP server protocol surface
 `Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **A-003**, C-014 · Replaces: TASK-208, A-020 · Labels: team-c, backend, agent-runtime, security`

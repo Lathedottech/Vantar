@@ -21,26 +21,26 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 0: Engineering foundation
 
 ### B-001 · Repository, CI and forbidden-path checks
-`Phase 0 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-106, B-002, A-021 · Labels: team-b, testing, security, documentation`
+`Phase 0 · P0 · L · MVP_REQUIRED · DONE · Depends: none · Replaces: TASK-106, B-002, A-021 · Labels: team-b, testing, security, documentation`
 **Objective and scope:** Branch protection, CODEOWNERS and templates from the review guidelines, labels and project fields, `.env.example`, `.gitignore`, CI jobs (lint, type check, unit, schema validation, secret scan, dependency audit), and checks that fail the build for Graph hosts, Graph SDKs or Microsoft credentials outside `services/execution-adapters`, `agent/` imports by services and `process.env` outside the config module (SEC-11 static, SEC-13). No deployment from CI.
 **Deliverables:** repository settings, `.github/`, CI workflows, check scripts.
 - [ ] A pull request runs all jobs. A planted fake secret and each forbidden-path violation fail CI, and removing them passes.
 - [ ] A has approved the forbidden-path rule list.
 
 ### B-003 · Amplify plan, region and budget
-`Phase 0 · P0 · S · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-107 · Labels: team-b, aws, hackathon`
+`Phase 0 · P0 · S · MVP_REQUIRED · IN_PROGRESS · Depends: none · Replaces: TASK-107 · Labels: team-b, aws, hackathon`
 **Objective and scope:** Confirm what the required Amplify Free Tier covers for this Gen 2 stack, choose the region, create an AWS Budgets alert.
 **Deliverables:** decision-log entries, budget alert.
 - [ ] The answer cites the official rules or console and the date. A budget alert exists.
 
 ### B-004 · Amplify Gen 2 scaffold, Cognito and public URL
-`Phase 0 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: B-001, B-003 · Replaces: TASK-108, TASK-601, B-009 · Labels: team-b, aws, frontend, security`
+`Phase 0 · P0 · L · MVP_REQUIRED · REVIEW · Depends: B-001, B-003 · Replaces: TASK-108, TASK-601, B-009 · Labels: team-b, aws, frontend, security`
 **Objective and scope:** Deploy the workspace shell on Amplify Hosting from `main`. Cognito user pool with groups `Admin`, `Approver`, `Viewer`, self sign-up off, and a procedure for short-lived judge accounts. `needs-approval`.
 **Deliverables:** deployed shell, auth definition, demo account procedure.
 - [ ] The public URL loads. An unauthenticated user reads no data. No secret is in the bundle or repository.
 
 ### B-005 · Amplify Skill evidence capture
-`Phase 0 · P0 · S · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: new · Labels: team-b, hackathon, documentation`
+`Phase 0 · P0 · S · MVP_REQUIRED · DONE · Depends: none · Replaces: new · Labels: team-b, hackathon, documentation`
 **Objective and scope:** Install and use the Amplify Skill through the AWS Agent Toolkit as required, capturing evidence at the time: commands, output, dates, the session of use and the resulting repository change.
 **Deliverables:** `docs/07-submission/evidence/` with an index.
 - [ ] Evidence has timestamps and is not reconstructed. The accepted proof format is confirmed in B-029.
@@ -52,7 +52,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] One entry per objective once the first related task is done.
 
 ### B-029 · Judging criteria and submission checklist
-`Phase 0 · P0 · S · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-612 · Labels: team-b, hackathon, documentation`
+`Phase 0 · P0 · S · MVP_REQUIRED · REVIEW · Depends: none · Replaces: TASK-612 · Labels: team-b, hackathon, documentation`
 **Objective and scope:** Verify requirements R1 to R8 and the judging weights against the official rules and keep the checklist current. Done early because it can change the plan.
 **Deliverables:** `docs/07-submission/judging-criteria.md`, `submission-checklist.md`, updated strategy document.
 - [ ] Each of R1 to R8 is marked verified with source and date, or listed as open.
@@ -230,15 +230,15 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-11. No task is complete.
+As of 2026-12-20. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5), B-029 (PR open). In progress: B-003 (PR open; region and budget recorded).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 27 |
-| IN_PROGRESS | 1 |
+| NOT_STARTED | 22 |
+| IN_PROGRESS | 2 |
 | BLOCKED | 0 |
-| REVIEW | 0 |
-| DONE | 0 |
+| REVIEW | 2 |
+| DONE | 2 |
 | **Total** | **28** |
 
 | Scope class | Tasks | Person-days |

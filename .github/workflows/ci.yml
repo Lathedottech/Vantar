@@ -29,9 +29,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      # gitleaks-action needs a paid license for organization repos. The CLI is MIT licensed and free.
+      - name: Install gitleaks CLI
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: 8.21.2
+        run: |
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o checksums.txt "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz$" checksums.txt | sed "s/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz/gitleaks.tar.gz/" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan git history
+        run: ./gitleaks git --redact --exit-code 1 --verbose .
 
   workspace:
     # Runs lint, type check, unit tests and dependency audit once a root
@@ -47,8 +55,10 @@ jobs:
         id: detect
         run: echo "present=$(test -f package.json && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Install
+        # npm install, not npm ci: the Amplify dependency tree in package-lock.json is
+        # out of sync (see PR #5). Revert to npm ci once the lock is regenerated.
         if: steps.detect.outputs.present == 'true'
-        run: npm ci --ignore-scripts
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Lint
         if: steps.detect.outputs.present == 'true'
         run: npm run lint --if-present

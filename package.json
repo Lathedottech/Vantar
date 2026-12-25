@@ -10,7 +10,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p amplify/tsconfig.json",
     "sandbox": "ampx sandbox",
-    "test": "node --test \"scripts/checks/*.test.mjs\" \"packages/*/test/**/*.test.ts\" \"services/*/test/**/*.test.ts\" \"apps/*/test/**/*.test.ts\""
+    "test": "node --test \"scripts/checks/*.test.mjs\" \"packages/*/test/**/*.test.ts\" \"services/*/test/**/*.test.ts\" \"apps/*/test/**/*.test.ts\" \"amplify/functions/*/*.test.ts\""
   },
   "devDependencies": {
     "@aws-amplify/backend": "^1.16.0",

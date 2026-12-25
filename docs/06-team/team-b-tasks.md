@@ -73,7 +73,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] No Vantar role can `UpdateItem` or `DeleteItem` on `AuditEvent`.
 
 ### B-010 · Gateway hosting
-`Phase 1 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: **A-003**, B-004 · Replaces: TASK-209 · Labels: team-b, aws, backend`
+`Phase 1 · P0 · M · MVP_REQUIRED · REVIEW · Depends: **A-003**, B-004 · Replaces: TASK-209 · Labels: team-b, aws, backend`
 **Objective and scope:** HTTP API with `/mcp` and `/agent/*` routes, Lambda packaging for the gateway handler, throttling, access logs without tokens, reserved concurrency, structured logs to CloudWatch. `needs-approval`.
 **Deliverables:** infrastructure definition, deployed stub endpoint.
 - [ ] A request without a valid token is rejected. Logs hold no tokens or argument values.
@@ -230,14 +230,14 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-036 (PR #23, steering and root docs). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance). B-010 and B-016 are built on branches and not yet merged.
+As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting) and B-036 (PR #23, steering and root docs). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance). B-016 is built on a branch and not yet merged.
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 22 |
+| NOT_STARTED | 21 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 1 |
+| REVIEW | 2 |
 | DONE | 4 |
 | **Total** | **28** |
 

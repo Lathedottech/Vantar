@@ -6,6 +6,8 @@ Related: [Entra and Graph](entra-graph-integration.md), [Intune](intune-integrat
 
 ## 1. Facts, assumptions and unresolved items
 
+Real test environment setup: see [test-environment-requirements](test-environment-requirements.md).
+
 **Facts provided by the team** (not independently verified from the tenant):
 
 | Item | Value |

@@ -8,6 +8,6 @@ customHeaders:
       - key: X-Frame-Options
         value: DENY
       - key: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self'; connect-src 'self' https://cognito-idp.eu-central-1.amazonaws.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
       - key: Referrer-Policy
         value: no-referrer

@@ -71,3 +71,24 @@ jobs:
       - name: Dependency audit (high and critical block)
         if: steps.detect.outputs.present == 'true'
         run: npm audit --omit=dev --audit-level=high
+
+  workspace-app:
+    # The Workspace front end is its own package. A merge to main deploys it, so it is built here first.
+    name: Workspace app (tests, build, audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/workspace
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Install with npm ci, so the lock file must be in sync
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Tests
+        run: npm test
+      - name: Build (type check, then Vite)
+        run: npm run build
+      - name: Dependency audit (high and critical block)
+        run: npm audit --omit=dev --audit-level=high

@@ -134,7 +134,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 6: Workspace and integration
 
 ### B-016 · Workspace shell, navigation and safe rendering
-`Phase 6 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: B-004 · Replaces: TASK-602, B-031 · Labels: team-b, frontend, security`
+`Phase 6 · P0 · M · MVP_REQUIRED · REVIEW · Depends: B-004 · Replaces: TASK-602, B-031 · Labels: team-b, frontend, security`
 **Objective and scope:** Authenticated routes, role-based navigation, responsive layout. Agent, ticket and tool text is rendered as plain text.
 **Deliverables:** `apps/workspace` shell.
 - [ ] Each role sees only its screens. Planted script text in a ticket or report renders as text and does not execute.
@@ -230,14 +230,14 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-20. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5), B-029 (PR open). In progress: B-003 (PR open; region and budget recorded).
+As of 2026-12-20. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5), B-029 (PR open), B-016 (PR open). In progress: B-003 (PR open; region and budget recorded).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 22 |
+| NOT_STARTED | 21 |
 | IN_PROGRESS | 2 |
 | BLOCKED | 0 |
-| REVIEW | 2 |
+| REVIEW | 3 |
 | DONE | 2 |
 | **Total** | **28** |
 

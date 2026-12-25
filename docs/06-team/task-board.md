@@ -15,9 +15,9 @@ Also: [scope-summary](scope-summary.md) (effort and critical path), [integration
 | Person | MVP tasks | MVP person-days | Done | In review | In progress | Not started | Optional or deferred |
 |---|---|---|---|---|---|---|---|
 | **A** | 24 | 56 | 4 | 2 | 1 | 17 | 1 tasks, 1.5 days |
-| **B** | 23 | 45.5 | 2 | 2 | 1 | 18 | 5 tasks, 5.5 days |
+| **B** | 23 | 45.5 | 2 | 3 | 1 | 17 | 5 tasks, 5.5 days |
 | **C** | 20 | 44 | 0 | 0 | 2 | 18 | 3 tasks, 2.5 days |
-| **Total** | 67 | 145.5 | 6 | 4 | 4 | 53 | 9 tasks, 9.5 days |
+| **Total** | 67 | 145.5 | 6 | 5 | 4 | 52 | 9 tasks, 9.5 days |
 
 Done: A-001, A-002, A-003 (accepted by owner) A-013 (agent identity and sessions, PR #4) and A-015 (Authority Context and resource resolution, PR #7, Team A review on the PR). In review: A-007 (policy format and engine decision). In progress: A-004 (grant, approval and audit contracts), C-001 (local MCP, tool-filter and session tests passed; [findings and proposed ADR](../04-agent/openclaw-feasibility-findings.md)) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
 
@@ -103,7 +103,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [B-015](team-b-tasks.md#b-015--cloudwatch-alarms) | CloudWatch alarms | P1 | S | B-010 | NOT_STARTED |
 | [B-032](team-b-tasks.md#b-032--approval-persistence-state-machine-and-approver-validation) | Approval persistence, state machine and approver validation | P0 | L | **A-004**, B-007 | NOT_STARTED |
 | | **Phase 6: Workspace** | | | | |
-| [B-016](team-b-tasks.md#b-016--workspace-shell-navigation-and-safe-rendering) | Workspace shell, navigation and safe rendering | P0 | M | B-004 | NOT_STARTED |
+| [B-016](team-b-tasks.md#b-016--workspace-shell-navigation-and-safe-rendering) | Workspace shell, navigation and safe rendering | P0 | M | B-004 | REVIEW |
 | [B-019](team-b-tasks.md#b-019--decision-and-runtime-activity-views) | Decision and runtime activity views | P0 | L | B-013, B-016 | NOT_STARTED |
 | [B-021](team-b-tasks.md#b-021--approval-queue-and-actions) | Approval queue and actions | P0 | L | B-012, B-016 | NOT_STARTED |
 | [B-023](team-b-tasks.md#b-023--audit-and-evidence-timeline) | Audit and Evidence timeline | P0 | M | B-013, B-016 | NOT_STARTED |

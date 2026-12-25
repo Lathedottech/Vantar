@@ -35,8 +35,9 @@ cfnUserPool.policies = {
 // Runtime Gateway (B-010): public HTTP API in front of the stub Lambda.
 const gatewayFn = backend.gateway.resources.lambda;
 
-// Reserved concurrency caps the cost of abuse (B-010 security criteria).
-(gatewayFn.node.defaultChild as lambda.CfnFunction).reservedConcurrentExecutions = 5;
+// No reserved concurrency: the account Lambda quota is 10 and AWS keeps 10 unreserved,
+// so any reservation fails the deploy. API Gateway throttling below caps the cost of abuse.
+// Re-add reservedConcurrentExecutions once the "Concurrent executions" quota is raised.
 
 const apiStack = backend.createStack("vantar-gateway-api");
 

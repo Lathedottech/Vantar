@@ -4,7 +4,7 @@ Vantar has a control plane and an execution plane. The control plane decides; th
 
 | Component | Where | Status |
 |---|---|---|
-| Runtime Gateway (HTTP API and stub Lambda) | `amplify/functions/gateway/`, `amplify/backend.ts` | Stub. Returns 401 without a bearer token, 501 otherwise (B-010, PR open). |
+| Runtime Gateway | `services/runtime-gateway/` | Not built. A hosting stub is in progress on a branch (B-010). |
 | Agent identity and sessions | `packages/agent-identity/` | Built and tested (A-013). |
 | Authority Context builder | `services/authority-engine/` | Built and tested (A-015). |
 | Policy files | `policies/` | Format defined; rule content in progress (A-007). |

@@ -21,7 +21,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 0: Engineering foundation
 
 ### C-001 · OpenClaw feasibility spike
-`Phase 0 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-109 · Labels: team-c, agent-runtime, architecture`
+`Phase 0 · P0 · M · MVP_REQUIRED · IN_PROGRESS · Depends: none · Replaces: TASK-109 · Labels: team-c, agent-runtime, architecture`
 **Objective and scope:** On a local container determine the version to pin, the Streamable HTTP MCP client fields, whether result `isError` reaches the model, the exact deny names that remove every built-in tool, whether the sandbox needs the Docker socket, whether Bedrock keys can be scoped, how a run is started and resumed, and resource needs.
 **Deliverables:** findings document and a proposed ADR for integration mechanism and version.
 - [ ] Every item in the "not verified" list of the OpenClaw architecture document is answered or marked blocked.
@@ -36,11 +36,11 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 1: Core runtime foundation
 
 ### C-014 · Tool definitions and manifest
-`Phase 1 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: **A-003** · Replaces: TASK-201, A-012, C-014 · Labels: team-c, agent-runtime, security`
+`Phase 1 · P0 · M · MVP_REQUIRED · IN_PROGRESS · Depends: **A-003** · Replaces: TASK-201, A-012, C-014 · Labels: team-c, agent-runtime, security`
 **Objective and scope:** Author the approved tool set (`ticket_get`, `kb_search`, `entra_user_get`, `entra_user_auth_methods_list`, `intune_device_list`, `intune_device_get`, `intune_device_wipe`, `approval_status`) with names, agent-facing descriptions, strict schemas, operation ids and risk classes in `packages/tool-registry`. Check that `SKILL.md` names match the manifest. A approves classifications and operation mapping before pinning (A-037).
 **Deliverables:** manifest, loader, name-alignment check.
-- [ ] Unknown tools and extra arguments are rejected in unit tests. `SKILL.md` and the manifest list the same tools.
-- [ ] A has approved risk classes and operation ids.
+- [x] Unknown tools and extra arguments are rejected in unit tests. `SKILL.md` and the manifest list the same tools. (`node --test packages/tool-registry/test/`)
+- [ ] A has approved risk classes and operation ids. Open points are listed in [packages/tool-registry/README.md](../../packages/tool-registry/README.md).
 
 ### C-029 · MCP server protocol surface
 `Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **A-003**, C-014 · Replaces: TASK-208, A-020 · Labels: team-c, backend, agent-runtime, security`
@@ -210,12 +210,12 @@ A Team C task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-11. No task is complete.
+As of 2026-12-18. No task is complete.
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 22 |
-| IN_PROGRESS | 1 |
+| NOT_STARTED | 21 |
+| IN_PROGRESS | 2 |
 | BLOCKED | 0 |
 | REVIEW | 0 |
 | DONE | 0 |
@@ -231,4 +231,4 @@ As of 2026-12-11. No task is complete.
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 2 | 2 | 5 | 1 | 1 | 1 | 0 | 8 |
 
-In progress (designs or drafts exist, nothing complete): C-010.
+In progress (designs or drafts exist, nothing complete): C-001 (MCP, tool filtering and session-resume tests passed; Bedrock/resource sizing and A review remain), C-010.

@@ -1,6 +1,6 @@
 # OpenClaw Architecture for Claw-SD-01
 
-Status: draft v0.1. Design only. OpenClaw is not installed, no container has been started. Related: [harness design](agent-harness-design.md), [MCP integration](mcp-integration.md), [AWS deployment](../02-aws/deployment-architecture.md), [trust boundaries](../01-architecture/trust-boundaries.md).
+Status: draft v0.2. Candidate OpenClaw image tested locally; not deployed to EC2. Proposed integration decisions await Team A review. Related: [harness design](agent-harness-design.md), [MCP integration](mcp-integration.md), [C-001 feasibility findings](openclaw-feasibility-findings.md), [proposed ADR-0009](../01-architecture/architecture-decisions/0009-openclaw-agent-runtime-and-mcp-transport.md), [AWS deployment](../02-aws/deployment-architecture.md), [trust boundaries](../01-architecture/trust-boundaries.md).
 
 ## 1. Role
 
@@ -25,14 +25,17 @@ Verified in the OpenClaw documentation (docs.openclaw.ai, read 2026-12-11):
 | Every tool result, including MCP results, is size-limited before the model sees it. | Tools |
 | Amazon Bedrock is supported through the Converse provider (`amazon-bedrock`, `auth: "aws-sdk"`). Auth uses the AWS SDK default credential chain: environment, shared config or instance role. An optional `AWS_BEARER_TOKEN_BEDROCK` is supported. Region defaults to `us-east-1`. | Amazon Bedrock |
 
-Not verified, to be checked in C-001 on the chosen version:
-- The OpenClaw version to pin.
-- HTTP transport fields for a remote MCP server (URL, headers) and whether static headers are supported.
-- The exact deny names and groups that remove every built-in tool in the chosen version.
-- Whether the MCP result `isError` flag reaches the model.
-- Whether `agents.defaults.sandbox` needs the Docker socket or another privileged mechanism. A container must never get the Docker socket.
-- Whether the MCP server list can be changed per run (`mcp set` and `reload`).
-- Whether Bedrock API keys can be limited to named models.
+Verified locally on the candidate OpenClaw `2026.12.15` image in C-001:
+- The pinned candidate digest, Streamable HTTP URL/transport, request and connection timeouts, static headers, tool discovery, and a mediated tool call.
+- `tools.profile: "minimal"`, `tools.alsoAllow: ["bundle-mcp"]`, `tools.toolSearch: false`, and `tools.deny: ["group:openclaw"]` exposed only the configured MCP tools in the test run.
+- The MCP `isError` content reaches the model, but the error flag is not present as a separate field in the OpenAI-compatible tool-result message.
+- A second `openclaw agent --local` run resumes context when it uses the same session id and persistent state directory.
+- Docker sandbox mode fails closed inside the pinned container because the Docker CLI is absent. The Docker backend requires the CLI and, when OpenClaw itself runs in Docker, access to the host daemon. The Docker socket remains prohibited; the outer container is the isolation boundary.
+
+Still open or blocked in C-001:
+- Whether saved MCP server definitions must change per run. Documented `mcp set` changes saved config; `mcp reload` only affects the current process. A must confirm whether the one-configured-server contract is sufficient.
+- Whether OpenClaw can obtain and refresh a short-term Bedrock token safely, and which model/inference-profile ARN and region to scope. AWS documents IAM resource scoping, but no credentials or AWS calls were used.
+- Runtime CPU/RAM requirements with the selected Bedrock model. The local mock provider is not representative; see [C-001 findings](openclaw-feasibility-findings.md).
 
 ## 3. Runtime topology on the agent host
 
@@ -86,10 +89,10 @@ Other workspace files that OpenClaw can create or read (`SOUL.md`, `USER.md`, `M
 | Option | How | Trade-off |
 |---|---|---|
 | A. Instance role | Instance profile with `bedrock:InvokeModel*` on named models. Needs IMDS hop limit 2, which lets any container reach the role. | Simple. The role has only Bedrock invoke, so a leak costs model usage. Weakens the metadata isolation. |
-| B. Bedrock API key | `AWS_BEARER_TOKEN_BEDROCK` as a Docker secret, loaded from Secrets Manager at deploy time. Hop limit stays 1. | No metadata exposure, revocable. Verify that a key can be limited to named models. |
+| B. Bedrock API key | A short-term bearer token as a Docker secret, refreshed before expiry. AWS says it inherits the generating IAM principal's permissions and is region-specific. | Avoids IMDS access, but OpenClaw token refresh and secure token delivery are unverified. Long-term Bedrock keys use an IAM user and are documented for exploration only. |
 | C. Host model proxy | A proxy on the host signs requests with the instance role. Needs a base URL override that OpenClaw honors for Bedrock. | Strongest. Most parts to build. |
 
-Recommendation: B if the key can be scoped, otherwise A. C only if both fail. Decision owner: C, with A reviewing (C-001, C-007/C-007).
+AWS documents model-scoped IAM permissions for Bedrock inference, but a production credential option is not chosen. First verify OpenClaw can obtain and refresh a short-term key safely; otherwise compare the instance-role and host-proxy options with A. Do not use a long-term Bedrock API key for production. Decision owner: C, with A reviewing (C-001, C-007).
 
 ## 6. Trust and exposure
 
@@ -101,4 +104,4 @@ Recommendation: B if the key can be scoped, otherwise A. C only if both fail. De
 
 ## 7. Version and update policy
 
-OpenClaw version is unresolved (C-001). Once chosen: pin it in the image tag, record it in an ADR, and change it only through a reviewed pull request followed by the agent integration tests. The documentation read for this design may describe a newer version than the one pinned, so every item in the "not verified" list is re-checked against the pinned version.
+OpenClaw `2026.12.15` is the C-001 candidate, pinned by digest in [the findings](openclaw-feasibility-findings.md); ADR-0009 is proposed, not accepted. Change the version only through a reviewed pull request followed by the agent integration tests. Recheck version-dependent behavior when upgrading.

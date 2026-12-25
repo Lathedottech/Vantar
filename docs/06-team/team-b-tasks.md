@@ -230,15 +230,15 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #11), B-036 (PR open, steering and root docs). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
+As of 2026-12-24. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5, deployed and verified; the record PR marks it DONE), B-029 (PR #9), B-036 (PR #23, steering and root docs). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance). B-010 and B-016 are built on branches and not yet merged.
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 21 |
+| NOT_STARTED | 22 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 2 |
-| DONE | 4 |
+| REVIEW | 3 |
+| DONE | 2 |
 | **Total** | **28** |
 
 | Scope class | Tasks | Person-days |

@@ -6,10 +6,10 @@ Status: 2026-12-24. Describes what is on `main` now. Planned folders are marked.
 
 | Path | Contents |
 |---|---|
-| `amplify/` | Amplify Gen 2 backend: `backend.ts`, `auth/` (Cognito), `functions/gateway/` (Runtime Gateway stub). Kept at the root because Amplify Gen 2 reads it from there. |
+| `amplify/` | Amplify Gen 2 backend: `backend.ts`, `auth/` (Cognito). Kept at the root because Amplify Gen 2 reads it from there. |
 | `amplify.yml` | Amplify Hosting build: installs dependencies, deploys the backend, and serves `apps/workspace`. |
 | `apps/workspace/` | Workspace front end. Minimal static page for now (B-016 adds the shell). |
-| `packages/` | Shared packages. `agent-identity/` and `contracts/` have code or fixtures. `audit-events/` and `tool-registry/` are planned. |
+| `packages/` | Shared packages. `agent-identity/` and `contracts/` have code or fixtures. `tool-registry/` has a manifest and tests. `audit-events/` is planned. |
 | `services/` | Service code. `authority-engine/` is built. `runtime-gateway/`, `policy-engine/`, `approval-service/`, `mcp-server/` and `execution-adapters/` are planned. |
 | `policies/` | Policy files and their schema (`policies/schema/`). |
 | `scripts/checks/` | Forbidden-path check and its tests. |

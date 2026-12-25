@@ -58,7 +58,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] Each of R1 to R8 is marked verified with source and date, or listed as open.
 
 ### B-036 · Steering files and root documents
-`Phase 0 · P2 · S · OPTIONAL · IN_PROGRESS · Depends: none · Replaces: TASK-113, A-011 · Labels: team-b, documentation`
+`Phase 0 · P2 · S · OPTIONAL · REVIEW · Depends: none · Replaces: TASK-113, A-011 · Labels: team-b, documentation`
 **Objective and scope:** Complete the root `AGENTS.md`, the four steering files and `repository-structure.md`. README, CONTRIBUTING and SECURITY are drafted.
 **Deliverables:** the listed files.
 - [ ] No placeholder text remains in those files.
@@ -230,14 +230,14 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-22. Done: B-001 (PR #1), B-004 (PR #5), B-005 (PR #6), B-029 (PR #9). In review: B-010 (gateway hosting PR). In progress: B-003 (BCU answer from AWS Support pending), B-036 (optional).
+As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting) and B-036 (PR #23, steering and root docs). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance). B-016 is built on a branch and not yet merged.
 
 | Status | Tasks |
 |---|---|
 | NOT_STARTED | 21 |
-| IN_PROGRESS | 2 |
+| IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 1 |
+| REVIEW | 2 |
 | DONE | 4 |
 | **Total** | **28** |
 
@@ -251,4 +251,4 @@ As of 2026-12-22. Done: B-001 (PR #1), B-004 (PR #5), B-005 (PR #6), B-029 (PR #
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 5 | 3 | 0 | 4 | 0 | 3 | 6 | 2 |
 
-In progress (designs or drafts exist, nothing complete): B-036.
+No Team B task is in progress except B-003 (see the status line above).

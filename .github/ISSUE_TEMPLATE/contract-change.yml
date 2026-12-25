@@ -1,0 +1,58 @@
+name: Contract change
+description: Propose a change to packages/contracts (schemas, OpenAPI, fixtures, hash vectors). Team A approves.
+title: "contract-change: "
+labels: ["contract-change"]
+body:
+  - type: input
+    id: contracts
+    attributes:
+      label: Contracts affected
+      description: Definitions or routes, for example Ticket, AuthorityContext, AuditEvent, POST /agent/sessions.
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Reason and decision ID
+      description: Why the change is needed. Link the decision (D-xxx) and task IDs.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Breaking or additive
+      options:
+        - Additive (new optional field or definition)
+        - Breaking (new required field, removed or renamed field, changed enum or pattern)
+    validations:
+      required: true
+  - type: textarea
+    id: consumers
+    attributes:
+      label: Consumers affected
+      description: Code in each team that must change (types, builders, models, writers, tests).
+    validations:
+      required: true
+  - type: checkboxes
+    id: signoff
+    attributes:
+      label: Consumer sign-off
+      description: Each team lead ticks their box after review.
+      options:
+        - label: Team A (owner) approves
+        - label: Team B signed off
+        - label: Team C signed off
+  - type: textarea
+    id: hashes
+    attributes:
+      label: Hash vector impact
+      description: Does the change alter canonical JSON of audit events, grants or tool definitions? Which vectors in fixtures/hash-vectors.json are regenerated?
+    validations:
+      required: true
+  - type: textarea
+    id: rollout
+    attributes:
+      label: Rollout plan
+      description: Version bump, tag, order of consumer updates, and what happens to data written with the old shape.
+    validations:
+      required: true

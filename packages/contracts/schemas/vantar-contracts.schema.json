@@ -105,6 +105,9 @@
       ],
       "type": "object",
       "properties": {
+        "tenantId": {
+          "$ref": "#/definitions/Id"
+        },
         "attributes": {
           "additionalProperties": {
             "type": "string",
@@ -193,10 +196,18 @@
         "targetResource",
         "capabilities",
         "sessionCapabilities",
-        "policyVersion"
+        "policyVersion",
+        "tenantId",
+        "agentTenantId"
       ],
       "type": "object",
       "properties": {
+        "tenantId": {
+          "$ref": "#/definitions/Id"
+        },
+        "agentTenantId": {
+          "$ref": "#/definitions/Id"
+        },
         "sessionCapabilities": {
           "items": {
             "type": "string",
@@ -506,10 +517,14 @@
         "body",
         "assignedAgentId",
         "status",
-        "createdAt"
+        "createdAt",
+        "tenantId"
       ],
       "type": "object",
       "properties": {
+        "tenantId": {
+          "$ref": "#/definitions/Id"
+        },
         "requester": {
           "required": [
             "upn"
@@ -1578,10 +1593,14 @@
         "actor",
         "payload",
         "prevEventHash",
-        "eventHash"
+        "eventHash",
+        "tenantId"
       ],
       "type": "object",
       "properties": {
+        "tenantId": {
+          "$ref": "#/definitions/Id"
+        },
         "policyVersion": {
           "$ref": "#/definitions/Id"
         },

@@ -1,7 +1,6 @@
 import { defineBackend } from "@aws-amplify/backend";
 import { CfnOutput, RemovalPolicy } from "aws-cdk-lib";
 import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
-import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
 import { auth } from "./auth/resource";
@@ -92,8 +91,12 @@ new apigwv2.CfnStage(apiStack, "GatewayStage", {
 });
 
 // Only API Gateway may invoke the function, and only through this API.
-gatewayFn.addPermission("ApiGatewayInvoke", {
-  principal: new iam.ServicePrincipal("apigateway.amazonaws.com"),
+// The permission lives in the API stack: putting it in the function stack makes the
+// function stack depend on the API stack, which already depends on the function (circular).
+new lambda.CfnPermission(apiStack, "ApiGatewayInvoke", {
+  action: "lambda:InvokeFunction",
+  functionName: gatewayFn.functionArn,
+  principal: "apigateway.amazonaws.com",
   sourceArn: `arn:aws:execute-api:${apiStack.region}:${apiStack.account}:${api.ref}/*`,
 });
 

@@ -1,4 +1,5 @@
 {
+  "tenantId": "FAKE-tenant-acme",
   "agentId": "claw-sd-01",
   "requestId": "req-0009",
   "sessionId": "ses-0001",

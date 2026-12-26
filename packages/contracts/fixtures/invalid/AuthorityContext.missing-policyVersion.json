@@ -1,4 +1,6 @@
 {
+  "tenantId": "FAKE-tenant-acme",
+  "agentTenantId": "FAKE-tenant-acme",
   "operation": "intune.device.wipe",
   "sessionCapabilities": [
     "ticket.read",

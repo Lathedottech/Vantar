@@ -2,11 +2,31 @@ import type { ToolFacts } from "./types.ts";
 export interface ProtectedIdentity {
   upn: string;
   objectId: string;
+  tenantId?: string;
+}
+/** A known user (ticket owners and others) with the tenant it belongs to. */
+export interface UserRecord {
+  upn: string;
+  objectId: string;
+  tenantId: string;
+}
+export interface UserRegistry {
+  /** Exact string match against upn or objectId. Returns the registered tenant id. */
+  tenantOf(ref: string): string | undefined;
+}
+/** Server-held agent registration (D-071). */
+export interface AgentRecord {
+  agentId: string;
+  tenantId: string;
+}
+export interface AgentRegistry {
+  tenantOf(agentId: string): string | undefined;
 }
 export interface TestDevice {
   managedDeviceId: string;
   deviceName: string;
   ownerObjectId: string;
+  tenantId?: string;
 }
 export interface ProtectedIdentityRegistry {
   /** Exact string match against upn or objectId. */
@@ -36,8 +56,22 @@ export const failClosedToolFacts: ToolFactsProvider = () => ({
   isCanary: false,
 });
 export interface RegistryData {
+  users: UserRecord[];
+  agents: AgentRecord[];
   protectedIdentities: ProtectedIdentity[];
   testDevices: TestDevice[];
+}
+export function userRegistry(items: UserRecord[]): UserRegistry {
+  const map = new Map<string, string>();
+  for (const u of items) {
+    map.set(u.upn, u.tenantId);
+    map.set(u.objectId, u.tenantId);
+  }
+  return { tenantOf: (ref) => map.get(ref) };
+}
+export function agentRegistry(items: AgentRecord[]): AgentRegistry {
+  const map = new Map(items.map((a) => [a.agentId, a.tenantId]));
+  return { tenantOf: (id) => map.get(id) };
 }
 export function protectedIdentityRegistry(items: ProtectedIdentity[]): ProtectedIdentityRegistry {
   const refs = new Set<string>();

@@ -1,8 +1,12 @@
 openapi: 3.0.3
 info:
   title: Vantar gateway
-  version: 0.1.0
-  description: Contract v0.1 (draft, not tagged). Schemas live in ../schemas/vantar-contracts.schema.json. Not machine-validated yet.
+  version: 0.1.0-draft
+  description: >
+    Contract v0.1.0-draft (not tagged; includes the D-071 tenant fields). Schemas live in ../schemas/vantar-contracts.schema.json.
+    Not machine-validated yet. Tenant fields (D-071): Ticket.tenantId, AuthorityContext.tenantId and agentTenantId,
+    AuditEvent.tenantId (required) and TargetResource.tenantId (optional). The gateway sets them only from the ticket record,
+    the agent registration and verified registries. No route or tool accepts tenantId from the agent.
 servers:
   - url: https://gateway.example.invalid
 components:
@@ -241,6 +245,8 @@ paths:
         JSON-RPC over MCP Streamable HTTP. Tool arguments are defined by the *Arguments definitions
         (TicketGetArguments, KbSearchArguments, UserRefArguments, DeviceGetArguments, DeviceWipeArguments,
         ApprovalStatusArguments, CanaryArguments). Tool results use VantarToolResult as structured content.
+        Arguments never carry tenantId; an extra tenantId argument is rejected by the schema. A mismatch between
+        requester, agent and target tenant gives BLOCK (A-016, A-025).
       security:
         - sessionToken: []
       requestBody:

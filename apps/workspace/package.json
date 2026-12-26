@@ -1,0 +1,35 @@
+{
+  "name": "vantar-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vantar Workspace: sign-in, role-based navigation and safe rendering (B-016)",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test \"test/*.test.ts\" && vitest run",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@aws-amplify/ui-react": "^6.15.8",
+    "aws-amplify": "^6.22.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

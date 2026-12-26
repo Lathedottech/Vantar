@@ -164,7 +164,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] A real run of each canonical scenario is visible with the expected decision.
 
 ### B-025 · Landing page
-`Phase 6 · P1 · M · MVP_REQUIRED · NOT_STARTED · Depends: B-004 · Replaces: TASK-603 · Labels: team-b, frontend, hackathon`
+`Phase 6 · P1 · M · MVP_REQUIRED · REVIEW · Depends: B-004 · Replaces: TASK-603 · Labels: team-b, frontend, hackathon`
 **Objective and scope:** Thesis, the three decisions and the scenarios, link to the Workspace. Copy from the overview. No unimplemented claims. Keep to one page.
 **Deliverables:** landing page.
 - [ ] Loads without sign-in and without secrets.
@@ -230,14 +230,14 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-20. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5), B-029 (PR open), B-016 (PR open). In progress: B-003 (PR open; region and budget recorded).
+As of 2026-12-20. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5), B-029 (PR open), B-016 (PR #28), B-025 (PR open). In progress: B-003 (PR open; region and budget recorded).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 21 |
+| NOT_STARTED | 20 |
 | IN_PROGRESS | 2 |
 | BLOCKED | 0 |
-| REVIEW | 3 |
+| REVIEW | 4 |
 | DONE | 2 |
 | **Total** | **28** |
 

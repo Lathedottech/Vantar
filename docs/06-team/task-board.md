@@ -15,9 +15,9 @@ Also: [scope-summary](scope-summary.md) (effort and critical path), [integration
 | Person | MVP tasks | MVP person-days | Done | In review | In progress | Not started | Optional or deferred |
 |---|---|---|---|---|---|---|---|
 | **A** | 24 | 56 | 4 | 2 | 1 | 17 | 1 tasks, 1.5 days |
-| **B** | 23 | 45.5 | 2 | 3 | 1 | 17 | 5 tasks, 5.5 days |
+| **B** | 23 | 45.5 | 2 | 4 | 1 | 16 | 5 tasks, 5.5 days |
 | **C** | 20 | 44 | 0 | 0 | 2 | 18 | 3 tasks, 2.5 days |
-| **Total** | 67 | 145.5 | 6 | 5 | 4 | 52 | 9 tasks, 9.5 days |
+| **Total** | 67 | 145.5 | 6 | 6 | 4 | 51 | 9 tasks, 9.5 days |
 
 Done: A-001, A-002, A-003 (accepted by owner) A-013 (agent identity and sessions, PR #4) and A-015 (Authority Context and resource resolution, PR #7, Team A review on the PR). In review: A-007 (policy format and engine decision). In progress: A-004 (grant, approval and audit contracts), C-001 (local MCP, tool-filter and session tests passed; [findings and proposed ADR](../04-agent/openclaw-feasibility-findings.md)) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
 
@@ -108,7 +108,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [B-021](team-b-tasks.md#b-021--approval-queue-and-actions) | Approval queue and actions | P0 | L | B-012, B-016 | NOT_STARTED |
 | [B-023](team-b-tasks.md#b-023--audit-and-evidence-timeline) | Audit and Evidence timeline | P0 | M | B-013, B-016 | NOT_STARTED |
 | [B-024](team-b-tasks.md#b-024--workspace-integration-with-the-real-agent-backend) | Workspace integration with the real agent backend | P0 | M | B-019, B-021, B-023, **A-042** | NOT_STARTED |
-| [B-025](team-b-tasks.md#b-025--landing-page) | Landing page | P1 | M | B-004 | NOT_STARTED |
+| [B-025](team-b-tasks.md#b-025--landing-page) | Landing page | P1 | M | B-004 | REVIEW |
 | | **Phase 7: Test and submit** | | | | |
 | [B-028](team-b-tasks.md#b-028--public-deployment-readiness) | Public deployment readiness | P0 | M | B-024 | NOT_STARTED |
 | [B-030](team-b-tasks.md#b-030--aws-documentation-as-built) | AWS documentation as built | P1 | S | B-028 | NOT_STARTED |

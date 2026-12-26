@@ -1,4 +1,5 @@
 {
+  "tenantId": "FAKE-tenant-acme",
   "requester": {
     "upn": "alex.wilber@acme.onmicrosoft.com"
   },

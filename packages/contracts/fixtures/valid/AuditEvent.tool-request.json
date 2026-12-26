@@ -6,7 +6,7 @@
   "sequence": 0,
   "category": "TOOL_REQUEST",
   "prevEventHash": null,
-  "eventHash": "bb1cc736b41105680b6307966f5184474a460115ced8551be3ad4d5842cfda21",
+  "eventHash": "58200bb6bf54261fa228a9cf8e112e2315144d2022c0aeb6e1c45724e1e75d72",
   "taskId": "TCK-1001",
   "eventId": "evt-0009-00",
   "schemaVersion": "1.0",
@@ -25,5 +25,6 @@
     "operation": "entra.user.get",
     "toolId": "entra_user_get@1"
   },
-  "eventType": "tool.request"
+  "eventType": "tool.request",
+  "tenantId": "FAKE-tenant-acme"
 }

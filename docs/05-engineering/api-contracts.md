@@ -79,6 +79,24 @@ Models and custom operations. Types are generated from the schemas. Authorizatio
 3. CI validates all fixtures against the new schemas and runs consumer checks.
 4. A tags `contracts-vX.Y`. Consumers update within one working day.
 
+The issue form is `.github/ISSUE_TEMPLATE/contract-change.yml`.
+
+### 6.1 Change included in v0.1 before tagging (D-071, tenant fields)
+Additive for the agent surface, breaking for producers: new required fields. v0.1 was never tagged, so the fields are part of v0.1 itself (`0.1.0-draft`) and no major bump is needed. After the `contracts-v0.1` tag, a new required field is a major change (section 1).
+
+| Contract | Field | Required | Source |
+|---|---|---|---|
+| `Ticket` | `tenantId` | yes | Ticket source (B-007 `Ticket` model), never the agent |
+| `AuthorityContext` | `tenantId` | yes | Requester tenant, copied from the verified ticket record |
+| `AuthorityContext` | `agentTenantId` | yes | Agent registration |
+| `TargetResource` | `tenantId` | no (schema) | Verified registries (A-009). Policy requires it for `user` and `device` targets |
+| `AuditEvent` envelope | `tenantId` | yes | Gateway, from the session's ticket record |
+
+Rules:
+- `tenantId` comes only from the ticket record, the agent registration and verified registries. It never comes from the agent or from tool arguments. The `*Arguments` schemas reject it as an extra property (fixtures `<Type>.tenant-id.json`).
+- Any mismatch between requester tenant, agent tenant and target tenant gives `BLOCK` (A-016, A-025).
+- The audit envelope change alters the canonical JSON. The hash vectors in `packages/contracts/fixtures/hash-vectors.json` are regenerated; `paramsDigest` is unchanged.
+
 ## 7. Audit event contract
 
 ### 7.1 Event categories
@@ -111,6 +129,7 @@ interface AuditEvent {
   agentId: string;
   sessionId: string;
   taskId: string;
+  tenantId: string;           // requester tenant from the ticket record (D-071)
   actor: { type: "AGENT" | "SYSTEM" | "HUMAN" | "ADAPTER"; id: string };
   policyVersion?: string;
   payload: Record<string, unknown>;   // category-specific, validated by schema

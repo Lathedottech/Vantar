@@ -5,8 +5,8 @@
   "policyVersion": "policy-2025.06.0",
   "sequence": 2,
   "category": "POLICY_DECISION",
-  "prevEventHash": "b593b0bcaa4c9298f34bfc845d0f3a9432ba823cd318f7309e4800740d393210",
-  "eventHash": "dd8f4106b22a1e0d4a03815d9a76323f10fa99608edfb8da69174111ed5cdbbd",
+  "prevEventHash": "d848976995b4128ac2489a56ba625fb386dcedd3df4566371b4f948f3df40471",
+  "eventHash": "fba6e3c384853e19d0f57f03ba37168cf3a3f73119657507eee1eb5637bc6637",
   "taskId": "TCK-1001",
   "eventId": "evt-0009-02",
   "schemaVersion": "1.0",
@@ -30,5 +30,6 @@
       }
     ]
   },
-  "eventType": "policy.decision"
+  "eventType": "policy.decision",
+  "tenantId": "FAKE-tenant-acme"
 }

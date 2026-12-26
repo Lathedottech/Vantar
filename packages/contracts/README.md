@@ -27,7 +27,7 @@ Needs PowerShell 7.5 or later (`Test-Json -SchemaFile`, `ConvertFrom-Json -DateK
 
 ## Versioning
 
-Draft `contracts-v0.1`, not tagged. Consumer sign-off (B, C) is pending. Changes follow section 6 of `api-contracts.md`.
+Draft `contracts-v0.1`, not tagged. It includes the D-071 change, which adds `tenantId` to `Ticket`, `AuthorityContext` (plus `agentTenantId`), `AuditEvent` and, optionally, `TargetResource`; hash vectors are regenerated for it. Not tagged. Consumer sign-off (B, C) is pending. Changes follow section 6 of `api-contracts.md` and use the `contract-change` issue form.
 
 ## Not done yet
 

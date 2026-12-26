@@ -51,7 +51,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] Each audit category has valid and invalid samples. Hash vectors are fixed. Milestone M1 criteria are met.
 
 ### A-007 · Policy format and engine decision
-`Phase 0 · P0 · M · MVP_REQUIRED · REVIEW · Depends: A-003 · Replaces: TASK-104 · Labels: team-a, architecture, security`
+`Phase 0 · P0 · M · MVP_REQUIRED · DONE · Depends: A-003 · Replaces: TASK-104 · Labels: team-a, architecture, security`
 **Objective and scope:** Choose the evaluation technology (custom evaluator, OPA or Cedar) and define the schema for the four policy files.
 **Deliverables:** ADR, `policies/` schema, four skeleton files.
 - [ ] ADR lists rejected options and states the determinism guarantee. Skeletons validate.

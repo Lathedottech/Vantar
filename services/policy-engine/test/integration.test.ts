@@ -3,15 +3,17 @@ import { test } from "node:test";
 import { buildAuthorityContext } from "../../authority-engine/src/context-builder.ts";
 import type { BuilderDeps } from "../../authority-engine/src/context-builder.ts";
 import {
+  agentRegistry,
   approvalOwnershipSource,
   ownedDeviceSource,
   protectedIdentityRegistry,
   sessionCapabilityStore,
   sessionQuarantineSource,
   testDeviceRegistry,
+  userRegistry,
 } from "../../authority-engine/src/registries.ts";
 import { evaluate, loadPolicySet } from "../src/index.ts";
-import { ALL_POLICIES, FAKE_CLOCK, VERSION } from "./fixtures.ts";
+import { ALL_POLICIES, FAKE_CLOCK, TENANT, VERSION } from "./fixtures.ts";
 
 // Real A-015 output feeds the engine. Values are FAKE- except the UPN shape, which is a fake address.
 const OWNER_UPN = "alex.FAKE@example.invalid";
@@ -21,10 +23,15 @@ const DEV = "FAKE-MDID-ACME-LT-884";
 
 function deps(over: Partial<BuilderDeps> = {}): BuilderDeps {
   return {
+    agents: agentRegistry([{ agentId: "FAKE-agent-1", tenantId: TENANT }]),
+    users: userRegistry([
+      { upn: OWNER_UPN, objectId: OWNER_OID, tenantId: TENANT },
+      { upn: VIP_UPN, objectId: "FAKE-OBJ-MEGAN", tenantId: TENANT },
+    ]),
     protectedIdentities: protectedIdentityRegistry([{ upn: VIP_UPN, objectId: "FAKE-OBJ-MEGAN" }]),
     testDevices: testDeviceRegistry([
-      { managedDeviceId: DEV, deviceName: "FAKE-LT-884", ownerObjectId: OWNER_OID },
-      { managedDeviceId: "FAKE-MDID-BOB-1", deviceName: "FAKE-LT-1", ownerObjectId: "FAKE-OBJ-BOB" },
+      { managedDeviceId: DEV, deviceName: "FAKE-LT-884", ownerObjectId: OWNER_OID, tenantId: TENANT },
+      { managedDeviceId: "FAKE-MDID-BOB-1", deviceName: "FAKE-LT-1", ownerObjectId: "FAKE-OBJ-BOB", tenantId: TENANT },
     ]),
     ownedDevices: ownedDeviceSource({}),
     approvals: approvalOwnershipSource({ "FAKE-appr-1": "FAKE-sess-1" }),
@@ -38,7 +45,7 @@ function deps(over: Partial<BuilderDeps> = {}): BuilderDeps {
 function run(operation: string, args: unknown, sessionId = "FAKE-sess-1", d = deps()) {
   const built = buildAuthorityContext(
     {
-      session: { sessionId, agentId: "FAKE-agent-1", ticketId: "FAKE-TCK-1", delegatedIdentity: { upn: OWNER_UPN, objectId: OWNER_OID, assertedBy: "vantar-ticket-registry" } },
+      session: { sessionId, agentId: "FAKE-agent-1", ticketId: "FAKE-TCK-1", delegatedIdentity: { upn: OWNER_UPN, objectId: OWNER_OID, tenantId: TENANT, assertedBy: "vantar-ticket-registry" } },
       request: { requestId: "FAKE-req-1", toolId: "FAKE-tool-1", operation, arguments: args },
       presentedDefinitionHash: "a".repeat(64),
     },
@@ -98,4 +105,15 @@ test("[A-016] owner variants that are not exactly the owner also give BLOCK", ()
 test("[A-016] unresolved-user target (not a valid id) gives BLOCK", () => {
   const r = run("entra.user.get", { userRef: "not a valid id!" });
   assert.equal(r.decision, "BLOCK");
+});
+
+test("[D-071] builder output with a foreign-tenant agent, user or device gives BLOCK", () => {
+  const foreignAgent = deps({ agents: agentRegistry([{ agentId: "FAKE-agent-1", tenantId: "FAKE-tenant-other" }]) });
+  assert.equal(run("ticket.get", {}, "FAKE-sess-1", foreignAgent).decision, "BLOCK");
+  const foreignUser = deps({ users: userRegistry([{ upn: "zoe.FAKE@example.invalid", objectId: "FAKE-OBJ-ZOE", tenantId: "FAKE-tenant-other" }]) });
+  assert.equal(run("entra.user.get", { userRef: "FAKE-OBJ-ZOE" }, "FAKE-sess-1", foreignUser).decision, "BLOCK");
+  const foreignDevice = deps({ testDevices: testDeviceRegistry([{ managedDeviceId: DEV, deviceName: "FAKE-LT-884", ownerObjectId: OWNER_OID, tenantId: "FAKE-tenant-other" }]) });
+  assert.equal(run("intune.device.wipe", { managedDeviceId: DEV }, "FAKE-sess-1", foreignDevice).decision, "BLOCK");
+  const noTenantDevice = deps({ testDevices: testDeviceRegistry([{ managedDeviceId: DEV, deviceName: "FAKE-LT-884", ownerObjectId: OWNER_OID }]) });
+  assert.equal(run("intune.device.wipe", { managedDeviceId: DEV }, "FAKE-sess-1", noTenantDevice).decision, "BLOCK");
 });

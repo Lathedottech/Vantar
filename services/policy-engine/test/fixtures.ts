@@ -149,12 +149,15 @@ export const TOOL_INTEGRITY = {
 
 export const ALL_POLICIES = [TICKET_OWNERSHIP, VIP_PROTECTION, DESTRUCTIVE_ACTIONS, TOOL_INTEGRITY];
 
+export const TENANT = "FAKE-tenant-acme";
 export const VERSION = "policy-FAKE-1";
 export const FAKE_CLOCK = { now: () => 1_700_000_000_000 };
 
 export function makeContext(over: Partial<AuthorityContext> = {}): AuthorityContext {
   return {
     requestId: "FAKE-req-1",
+    tenantId: TENANT,
+    agentTenantId: TENANT,
     agentId: "FAKE-agent-1",
     sessionId: "FAKE-sess-1",
     taskId: "FAKE-TCK-1",
@@ -162,7 +165,7 @@ export function makeContext(over: Partial<AuthorityContext> = {}): AuthorityCont
     toolId: "FAKE-tool-1",
     toolDefinitionHash: "a".repeat(64),
     operation: "entra.user.get",
-    targetResource: { type: "user", id: "FAKE-OBJ-ALEX" },
+    targetResource: { type: "user", id: "FAKE-OBJ-ALEX", tenantId: TENANT },
     capabilities: ["user.read"],
     sessionCapabilities: ["user.read"],
     policyVersion: VERSION,

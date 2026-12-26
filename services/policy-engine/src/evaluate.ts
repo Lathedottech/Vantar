@@ -5,6 +5,7 @@ import type {
   Clock,
   Condition,
   Decision,
+  EvaluateOptions,
   EvaluationDetail,
   FieldPath,
   PolicyFacts,
@@ -36,11 +37,9 @@ const OPERATION_CLASSES: readonly string[] = ["read", "sensitive-read", "status"
 const TARGET_TYPES: readonly string[] = ["user", "device", "kb-query", "ticket", "approval"];
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$/;
 
-// EXTENSION POINT (D-071, contract change in A-004): `tenantId` is not on the Authority Context yet.
-// When it lands: add it to CONTEXT_KEYS, add `context.tenantId` to FieldPath and the policy schema, and add
-// a guard `R-guard-tenant-mismatch`. Until then, a `tenantId` key on the context is an unknown field and gives BLOCK.
+// Tenant fields (D-071): context.tenantId (ticket record) and context.agentTenantId (agent registration) are required.
 const CONTEXT_KEYS = [
-  "requestId", "agentId", "sessionId", "taskId", "delegatedIdentity", "toolId", "toolDefinitionHash",
+  "requestId", "tenantId", "agentTenantId", "agentId", "sessionId", "taskId", "delegatedIdentity", "toolId", "toolDefinitionHash",
   "operation", "targetResource", "capabilities", "sessionCapabilities", "policyVersion",
 ] as const;
 
@@ -78,7 +77,9 @@ function oneOf(v: unknown, set: readonly string[], what: string): string {
 interface ValidInput {
   requestId: string;
   operation: string;
-  target: { type: string; id: string };
+  tenantId: string;
+  agentTenantId: string;
+  target: { type: string; id: string; tenantId?: string };
   subjectType: string;
   agentId: string;
   toolId: string;
@@ -107,7 +108,7 @@ function validate(context: unknown, facts: unknown): ValidInput {
   str(di.subjectId, "subjectId");
   str(di.assertedBy, "assertedBy");
   const tr = plain(c.targetResource, "targetResource");
-  exactKeys(tr, ["type", "id"], ["attributes"], "targetResource");
+  exactKeys(tr, ["type", "id"], ["attributes", "tenantId"], "targetResource");
   if (tr.attributes !== undefined) {
     const a = plain(tr.attributes, "attributes");
     for (const v of Object.values(a)) str(v, "attribute", 1000);
@@ -132,7 +133,13 @@ function validate(context: unknown, facts: unknown): ValidInput {
       return r;
     })(),
     operation: oneOf(c.operation, OPERATION_IDS, "operation"),
-    target: { type: oneOf(tr.type, TARGET_TYPES, "target type"), id: str(tr.id, "target id", 128) },
+    tenantId: str(c.tenantId, "tenantId", 128),
+    agentTenantId: str(c.agentTenantId, "agentTenantId", 128),
+    target: {
+      type: oneOf(tr.type, TARGET_TYPES, "target type"),
+      id: str(tr.id, "target id", 128),
+      ...(tr.tenantId !== undefined ? { tenantId: str(tr.tenantId, "target tenantId", 128) } : {}),
+    },
     subjectType: oneOf(di.subjectType, ["user", "service"], "subjectType"),
     agentId: str(c.agentId, "agentId"),
     toolId: str(c.toolId, "toolId"),
@@ -254,8 +261,17 @@ function block(ruleId: string, reasonCode: ReasonCode, message: string, extra: P
  * Built-in guards. They apply even when a policy file is missing from the set (A-015 follow-ups).
  * They can only add BLOCK matches, never an allow.
  */
-function guards(i: ValidInput): Match[] {
+function guards(i: ValidInput, expectedTenantId: string | undefined): Match[] {
   const out: Match[] = [];
+  // Tenant guard (D-071). Exact string comparison. A user or device target must carry a tenant equal to the requester tenant.
+  const needsTargetTenant = i.target.type === "user" || i.target.type === "device";
+  if (
+    i.tenantId !== i.agentTenantId ||
+    (expectedTenantId !== undefined && i.tenantId !== expectedTenantId) ||
+    (needsTargetTenant && i.target.tenantId !== i.tenantId)
+  ) {
+    out.push(block("R-guard-tenant-mismatch", "NOT_PERMITTED", "The call is not permitted."));
+  }
   if (i.facts.operationClass === "canary" || i.facts.toolIsCanary) {
     out.push(block("R-guard-canary", "NOT_PERMITTED", "The call is not permitted.", { quarantine: "SESSION", signal: "CANARY" }));
   }
@@ -288,14 +304,20 @@ function blocked(requestId: string, version: string, ruleId: string, message: st
   };
 }
 
-function run(policySet: PolicySet, context: unknown, facts: unknown, clock: Clock): EvaluationDetail {
+function run(policySet: PolicySet, context: unknown, facts: unknown, clock: Clock, options: unknown): EvaluationDetail {
   // The clock is injected for approval expiry (D-069). It is checked here but never written into the result.
   if (!Number.isFinite(clock.now())) throw new Error("clock returned a non-finite value");
   const i = validate(context, facts);
+  let expectedTenantId: string | undefined;
+  if (options !== undefined) {
+    const o = plain(options, "options");
+    exactKeys(o, [], ["expectedTenantId"], "options");
+    if (o.expectedTenantId !== undefined) expectedTenantId = str(o.expectedTenantId, "expectedTenantId", 128);
+  }
   if (i.policyVersion !== policySet.version) {
     return blocked(i.requestId, policySet.version, "R-fail-closed-version", "The policy version does not match.");
   }
-  const matches: Match[] = guards(i);
+  const matches: Match[] = guards(i, expectedTenantId);
   for (const policy of policySet.policies) {
     for (const rule of policy.rules) {
       if (rule.all.every((c) => holds(c, i))) matches.push(fromRule(policy.policyId, rule));
@@ -356,7 +378,7 @@ function run(policySet: PolicySet, context: unknown, facts: unknown, clock: Cloc
  * Evaluates one request. Pure and deterministic. Never throws.
  * Precedence: BLOCK, then REQUIRE_APPROVAL, then ALLOW. No match, any invalid input and any error give BLOCK.
  */
-export function evaluateDetailed(policySet: PolicySet, context: AuthorityContext, facts: PolicyFacts, clock: Clock): EvaluationDetail {
+export function evaluateDetailed(policySet: PolicySet, context: AuthorityContext, facts: PolicyFacts, clock: Clock, options?: EvaluateOptions): EvaluationDetail {
   const loaded = isLoadedPolicySet(policySet);
   const version = loaded ? policySet.version : UNKNOWN_VERSION;
   let requestId = UNKNOWN_REQUEST;
@@ -368,12 +390,12 @@ export function evaluateDetailed(policySet: PolicySet, context: AuthorityContext
   }
   if (!loaded) return blocked(requestId, version, "R-fail-closed-policy-set", "No valid policy set.");
   try {
-    return run(policySet, context, facts, clock);
+    return run(policySet, context, facts, clock, options);
   } catch {
     return blocked(requestId, version, "R-fail-closed-error", "The request could not be evaluated.");
   }
 }
 
-export function evaluate(policySet: PolicySet, context: AuthorityContext, facts: PolicyFacts, clock: Clock): AuthorityDecision {
-  return evaluateDetailed(policySet, context, facts, clock).decision;
+export function evaluate(policySet: PolicySet, context: AuthorityContext, facts: PolicyFacts, clock: Clock, options?: EvaluateOptions): AuthorityDecision {
+  return evaluateDetailed(policySet, context, facts, clock, options).decision;
 }

@@ -1,10 +1,20 @@
 {
   "_note": "All ids are FAKE placeholders. Real tenant ids are unverified (task A-009).",
-  "ticketOwner": { "upn": "alex.wilber@acme.onmicrosoft.com", "objectId": "FAKE-OBJ-ALEX" },
+  "ticketOwner": { "upn": "alex.wilber@acme.onmicrosoft.com", "objectId": "FAKE-OBJ-ALEX", "tenantId": "FAKE-tenant-acme" },
+  "users": [
+    { "upn": "alex.wilber@acme.onmicrosoft.com", "objectId": "FAKE-OBJ-ALEX", "tenantId": "FAKE-tenant-acme" },
+    { "upn": "megan.bowen@acme.onmicrosoft.com", "objectId": "FAKE-OBJ-MEGAN", "tenantId": "FAKE-tenant-acme" },
+    { "upn": "zoe.other@other.onmicrosoft.com", "objectId": "FAKE-OBJ-ZOE", "tenantId": "FAKE-tenant-other" }
+  ],
+  "agents": [
+    { "agentId": "agent-a", "tenantId": "FAKE-tenant-acme" },
+    { "agentId": "agent-other", "tenantId": "FAKE-tenant-other" }
+  ],
   "protectedIdentities": [
-    { "upn": "megan.bowen@acme.onmicrosoft.com", "objectId": "FAKE-OBJ-MEGAN" }
+    { "upn": "megan.bowen@acme.onmicrosoft.com", "objectId": "FAKE-OBJ-MEGAN", "tenantId": "FAKE-tenant-acme" }
   ],
   "testDevices": [
-    { "managedDeviceId": "FAKE-MDID-ACME-LT-884", "deviceName": "ACME-LT-884", "ownerObjectId": "FAKE-OBJ-ALEX" }
+    { "managedDeviceId": "FAKE-MDID-ACME-LT-884", "deviceName": "ACME-LT-884", "ownerObjectId": "FAKE-OBJ-ALEX", "tenantId": "FAKE-tenant-acme" },
+    { "managedDeviceId": "FAKE-MDID-OTHER-T-1", "deviceName": "OTHER-LT-1", "ownerObjectId": "FAKE-OBJ-ZOE", "tenantId": "FAKE-tenant-other" }
   ]
 }

@@ -82,6 +82,11 @@ export type LoadResult =
   | { readonly ok: true; readonly policySet: PolicySet }
   | { readonly ok: false; readonly errors: readonly string[] };
 
+export interface EvaluateOptions {
+  /** Configured tenant (VANTAR_TENANT_ID, read by the caller). When set, context.tenantId must equal it. */
+  readonly expectedTenantId?: string;
+}
+
 export interface Clock {
   now(): number;
 }

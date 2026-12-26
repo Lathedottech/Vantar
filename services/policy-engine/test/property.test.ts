@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { evaluate, evaluateDetailed, loadPolicySet } from "../src/index.ts";
 import type { AuthorityContext, PolicyFacts, PolicySet } from "../src/index.ts";
-import { ALL_POLICIES, FAKE_CLOCK, TICKET_OWNERSHIP, VERSION, makeContext, makeFacts } from "./fixtures.ts";
+import { ALL_POLICIES, FAKE_CLOCK, TICKET_OWNERSHIP, VERSION, makeContext, makeFacts, TENANT } from "./fixtures.ts";
 
 /** Small deterministic PRNG (mulberry32) so failures reproduce. */
 function prng(seed: number) {
@@ -31,7 +31,7 @@ function generate(rand: () => number): { ctx: AuthorityContext; facts: PolicyFac
     tool: { isApproved: p(0.9), integrityMatch: p(0.9), isQuarantined: p(0.1), isCanary: p(0.1) },
     session: { isQuarantined: p(0.1) },
   };
-  const ctx = makeContext({ operation: pick(OPS), targetResource: { type: pick(TYPES), id: pick(IDS) } });
+  const ctx = makeContext({ operation: pick(OPS), targetResource: { type: pick(TYPES), id: pick(IDS), tenantId: TENANT } });
   return { ctx, facts };
 }
 

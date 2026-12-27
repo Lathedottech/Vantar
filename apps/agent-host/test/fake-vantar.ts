@@ -14,6 +14,8 @@ import type { RunLauncher } from "../src/launcher.ts";
 
 export const AGENT_ID = "claw-sd-01";
 export const BASE = "https://vantar.test";
+/** Test-only link caller token (not a secret). */
+export const LINK_TOKEN = "l".repeat(40);
 
 export function ticket(id: string, upn: string): TicketRecord {
   return { ticketId: id, requester: { upn }, subject: "s", body: "b", assignedAgentId: AGENT_ID, status: "OPEN", createdAt: "2026-12-20T09:00:00Z" };
@@ -139,7 +141,7 @@ export function scriptedOpenClaw(forward: ReturnType<typeof createForwarder>, sc
     const res = await forward({
       method: "POST",
       path: "/mcp",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...extraHeaders },
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${LINK_TOKEN}`, ...extraHeaders },
       body: Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: ++id, method, ...(params === undefined ? {} : { params }) })),
     });
     const body = Buffer.from(res.body).toString("utf8");
@@ -157,5 +159,5 @@ export function scriptedOpenClaw(forward: ReturnType<typeof createForwarder>, sc
 }
 
 export function forwarderFor(vantar: ReturnType<typeof fakeVantar>, slot: RunSlot) {
-  return createForwarder({ vantarMcpUrl: `${BASE}/mcp`, slot, fetch: vantar.fetch });
+  return createForwarder({ vantarMcpUrl: `${BASE}/mcp`, slot, callerToken: LINK_TOKEN, fetch: vantar.fetch });
 }

@@ -14,7 +14,7 @@ function log(event: string, fields: Record<string, unknown> = {}): void {
 
 const config = loadConfigFromProcess();
 const slot = new RunSlot();
-const forward = createForwarder({ vantarMcpUrl: `${config.vantarUrl}/mcp`, slot, log });
+const forward = createForwarder({ vantarMcpUrl: `${config.vantarUrl}/mcp`, slot, callerToken: config.linkToken, log });
 const server = createForwarderServer(forward);
 const orchestrator = new Orchestrator({
   client: new VantarClient(config.vantarUrl, config.agentId, config.agentToken),

@@ -1,11 +1,16 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { RunSlot } from "./active-run.ts";
 import type { Fetch } from "./vantar-client.ts";
 
 /**
  * MCP forwarder between OpenClaw and the Vantar /mcp route (C-006).
  *
- * - OpenClaw sends no credential. Any Authorization it sends is dropped; the session token of
- *   the active run is attached here, so OpenClaw never sees a Vantar token.
+ * - Only OpenClaw may call it: every request must carry the link caller token
+ *   (`Authorization: Bearer <link token>`, a static header in OpenClaw's MCP config). The link
+ *   token is not a Vantar credential. It is dropped here and the session token of the active run
+ *   is attached instead, so OpenClaw never sees a Vantar token.
+ * - Each request must be one JSON-RPC object. Batches and unparseable bodies are refused before
+ *   the tool-call budget is checked, so they cannot slip past it.
  * - Request and response bodies are relayed byte for byte. The forwarder reads them only to
  *   count tool calls and to notice pending approvals; it never edits them.
  * - Only the configured Vantar /mcp URL is called (no caller-chosen destination).
@@ -27,6 +32,8 @@ export interface ForwardResponse {
 export interface ForwarderOptions {
   vantarMcpUrl: string;
   slot: RunSlot;
+  /** Shared secret OpenClaw presents as a bearer token. Checked in constant time, never forwarded. */
+  callerToken: string;
   fetch?: Fetch;
   maxRequestBytes?: number;
   maxResponseBytes?: number;
@@ -39,6 +46,7 @@ const REQUEST_HEADERS = ["content-type", "accept", "mcp-protocol-version", "mcp-
 /** Response headers relayed to OpenClaw. */
 const RESPONSE_HEADERS = ["content-type", "mcp-session-id", "retry-after"];
 const BUDGET_EXHAUSTED = -32000;
+const INVALID_REQUEST = -32600;
 
 export function createForwarder(options: ForwarderOptions): (request: ForwardRequest) => Promise<ForwardResponse> {
   const doFetch = options.fetch ?? fetch;
@@ -46,10 +54,17 @@ export function createForwarder(options: ForwarderOptions): (request: ForwardReq
   const maxResponseBytes = options.maxResponseBytes ?? 1024 * 1024;
   const timeoutMs = options.timeoutMs ?? 30_000;
   const log = options.log ?? (() => {});
+  if (options.callerToken.length < 32) throw new Error("callerToken must be at least 32 characters");
+  // Compared as SHA-256 digests, so the check takes the same time whatever the length or content.
+  const expectedCaller = digest(`Bearer ${options.callerToken}`);
 
   return async function forward(request: ForwardRequest): Promise<ForwardResponse> {
     if (request.path !== "/mcp") return empty(404);
     if (request.method !== "POST") return { ...empty(405), headers: { allow: "POST" } };
+    if (!timingSafeEqual(digest(request.headers.authorization ?? ""), expectedCaller)) {
+      log("caller_refused");
+      return { ...empty(401), headers: { "www-authenticate": "Bearer" } };
+    }
     if (request.body.byteLength > maxRequestBytes) return empty(413);
 
     const run = options.slot.current;
@@ -57,10 +72,16 @@ export function createForwarder(options: ForwarderOptions): (request: ForwardReq
     if (!run || run.stopped) return empty(503);
 
     const message = parseJson(request.body);
-    const isToolCall = isRecord(message) && message.method === "tools/call";
+    // One JSON-RPC object per request. A batch (array) or an unparseable body could carry a tool
+    // call that is never counted, so it is refused here and never reaches Vantar.
+    if (!isRecord(message)) {
+      log("request_refused", { sessionId: run.session.sessionId, reason: Array.isArray(message) ? "batch" : "not_an_object" });
+      return json(400, { jsonrpc: "2.0", id: null, error: { code: INVALID_REQUEST, message: "Invalid request" } });
+    }
+    const isToolCall = message.method === "tools/call";
     if (isToolCall && !run.admitToolCall()) {
       log("tool_budget_exhausted", { sessionId: run.session.sessionId, toolCalls: run.toolCalls });
-      const id = isRecord(message) && (typeof message.id === "string" || typeof message.id === "number") ? message.id : null;
+      const id = typeof message.id === "string" || typeof message.id === "number" ? message.id : null;
       return json(200, { jsonrpc: "2.0", id, error: { code: BUDGET_EXHAUSTED, message: "Tool-call budget exhausted. The run is stopped." } });
     }
 
@@ -123,6 +144,10 @@ function parseJson(bytes: Uint8Array): unknown {
   } catch {
     return undefined;
   }
+}
+
+function digest(text: string): Buffer {
+  return createHash("sha256").update(text, "utf8").digest();
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {

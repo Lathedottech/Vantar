@@ -7,9 +7,11 @@ import { REPORT_MAX_CHARS, VantarClient } from "../src/vantar-client.ts";
 
 const AGENT_TOKEN = "vat_" + "A".repeat(43);
 const GATEWAY_TOKEN = "g".repeat(48);
+const LINK_TOKEN = "l".repeat(40);
 const secrets: Record<string, string> = {
   "/run/secrets/vantar_agent_token": AGENT_TOKEN + "\n",
   "/run/secrets/openclaw_gateway_token": GATEWAY_TOKEN,
+  "/run/secrets/link_mcp_token": LINK_TOKEN + "\n",
 };
 const readSecret = (p: string) => {
   if (!(p in secrets)) throw new Error(`no secret ${p}`);
@@ -21,6 +23,8 @@ test("[C-006] the agent token is read from a Docker secret file", () => {
   const c = readConfig(env(), readSecret);
   assert.equal(c.agentToken, AGENT_TOKEN);
   assert.equal(c.openclawToken, GATEWAY_TOKEN);
+  assert.equal(c.linkToken, LINK_TOKEN);
+  assert.equal(c.listenHost, "127.0.0.1", "the forwarder binds to loopback unless configured");
   assert.equal(c.vantarUrl, "https://api.vantar.test");
   assert.deepEqual([c.maxRunSeconds, c.maxToolCalls], [300, 25]);
 });
@@ -28,6 +32,7 @@ test("[C-006] the agent token is read from a Docker secret file", () => {
 test("[C-006] tokens in environment variables are refused", () => {
   assert.throws(() => readConfig(env({ VANTAR_AGENT_TOKEN: AGENT_TOKEN }), readSecret), /Docker secret/);
   assert.throws(() => readConfig(env({ OPENCLAW_GATEWAY_TOKEN: GATEWAY_TOKEN }), readSecret), /Docker secret/);
+  assert.throws(() => readConfig(env({ LINK_MCP_TOKEN: LINK_TOKEN }), readSecret), /Docker secret/);
 });
 
 test("configuration errors fail at startup", () => {
@@ -38,8 +43,8 @@ test("configuration errors fail at startup", () => {
   assert.throws(() => readConfig(env({ LINK_MAX_TOOL_CALLS: "0" }), readSecret), /LINK_MAX_TOOL_CALLS/);
   assert.throws(() => readConfig(env({ LINK_MAX_RUN_SECONDS: "1.5" }), readSecret), /LINK_MAX_RUN_SECONDS/);
   assert.throws(() => readConfig(env({ VANTAR_AGENT_TOKEN_FILE: "/missing" }), readSecret), /no secret/);
-  assert.throws(() => readConfig(env(), (p) => (p.includes("vantar") ? "not-a-token" : GATEWAY_TOKEN)), /well-formed/);
-  assert.throws(() => readConfig(env(), (p) => (p.includes("vantar") ? AGENT_TOKEN : "short")), /gateway token/);
+  assert.throws(() => readConfig(env(), (p) => (p.includes("vantar") ? "not-a-token" : secrets[p])), /well-formed/);
+  assert.throws(() => readConfig(env(), (p) => (p.includes("gateway") ? "short" : secrets[p])), /gateway token/);
 });
 
 test("the run message carries only the ticket ID", () => {
@@ -102,4 +107,14 @@ test("the Vantar client validates the session response and truncates long report
   assert.equal(calls.at(-1)!.url, "https://api.vantar.test/agent/sessions/ses-1/close");
   assert.equal(calls.at(-1)!.auth, `Bearer ${AGENT_TOKEN}`);
   await assert.rejects(client.closeSession("../x", "COMPLETE"), /invalid sessionId/);
+});
+
+test("[C-006 review] the link MCP token comes from its own secret file and must be distinct", () => {
+  const with_ = (link: string) => (p: string) => (p.endsWith("link_mcp_token") ? link : readSecret(p));
+  assert.throws(() => readConfig(env(), with_("short")), /link MCP token file is invalid/);
+  assert.throws(() => readConfig(env(), with_("has space".padEnd(40, "x"))), /link MCP token file is invalid/);
+  assert.throws(() => readConfig(env(), with_(GATEWAY_TOKEN)), /must differ/);
+  assert.throws(() => readConfig(env(), with_(AGENT_TOKEN)), /must differ/);
+  assert.throws(() => readConfig(env({ LINK_MCP_TOKEN_FILE: "/missing" }), readSecret), /no secret/);
+  assert.equal(readConfig(env({ LINK_LISTEN_HOST: "10.0.9.2" }), readSecret).listenHost, "10.0.9.2");
 });

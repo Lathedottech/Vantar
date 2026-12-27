@@ -17,6 +17,9 @@ export interface LinkConfig {
   openclawToken: string;
   /** OpenAI-compatible agent target, for example "openclaw/default". */
   openclawAgent: string;
+  /** Shared secret OpenClaw sends to the forwarder as a bearer token. Not a Vantar credential. */
+  linkToken: string;
+  /** Forwarder bind address. Loopback unless set to the internal-network interface. */
   listenHost: string;
   listenPort: number;
   maxRunSeconds: number;
@@ -27,7 +30,9 @@ export interface LinkConfig {
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$/;
 const AGENT_TOKEN = /^vat_[A-Za-z0-9_-]{43}$/;
-const FORBIDDEN_ENV = ["VANTAR_AGENT_TOKEN", "OPENCLAW_GATEWAY_TOKEN"];
+const FORBIDDEN_ENV = ["VANTAR_AGENT_TOKEN", "OPENCLAW_GATEWAY_TOKEN", "LINK_MCP_TOKEN"];
+/** Printable ASCII without spaces, so the token is safe in an HTTP header. */
+const LINK_TOKEN = /^[\x21-\x7e]{32,256}$/;
 
 export type Env = Record<string, string | undefined>;
 export type ReadSecret = (path: string) => string;
@@ -46,6 +51,9 @@ export function readConfig(env: Env, readSecret: ReadSecret): LinkConfig {
   const openclawToken = readSecret(env.OPENCLAW_GATEWAY_TOKEN_FILE ?? "/run/secrets/openclaw_gateway_token").trim();
   if (openclawToken.length < 32 || /\s/.test(openclawToken)) throw new Error("OpenClaw gateway token file is invalid");
   if (openclawToken === agentToken) throw new Error("OpenClaw gateway token must differ from the agent token");
+  const linkToken = readSecret(env.LINK_MCP_TOKEN_FILE ?? "/run/secrets/link_mcp_token").trim();
+  if (!LINK_TOKEN.test(linkToken)) throw new Error("link MCP token file is invalid (32 to 256 printable characters, no spaces)");
+  if (linkToken === agentToken || linkToken === openclawToken) throw new Error("link MCP token must differ from the agent and gateway tokens");
 
   return {
     vantarUrl,
@@ -54,7 +62,8 @@ export function readConfig(env: Env, readSecret: ReadSecret): LinkConfig {
     openclawUrl: baseUrl(env.OPENCLAW_URL ?? "http://openclaw:18789", "OPENCLAW_URL", true),
     openclawToken,
     openclawAgent: env.OPENCLAW_AGENT ?? "openclaw/default",
-    listenHost: env.LINK_LISTEN_HOST ?? "0.0.0.0",
+    linkToken,
+    listenHost: env.LINK_LISTEN_HOST ?? "127.0.0.1",
     listenPort: integer(env, "LINK_LISTEN_PORT", 8790, 1, 65535),
     maxRunSeconds: integer(env, "LINK_MAX_RUN_SECONDS", 300, 10, 3600),
     maxToolCalls: integer(env, "LINK_MAX_TOOL_CALLS", 25, 1, 200),

@@ -39,6 +39,7 @@
       "vantar": {
         "url": "http://c006-link:8790/mcp",
         "transport": "streamable-http",
+        "headers": { "Authorization": "Bearer REPLACE_WITH_LINK_MCP_TOKEN" },
         "connectionTimeoutMs": 3000,
         "requestTimeoutMs": 10000
       }

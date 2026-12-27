@@ -40,13 +40,14 @@ Configuration (environment, no secrets):
 | `OPENCLAW_URL` | `http://openclaw:18789` | OpenClaw Gateway on the internal network |
 | `OPENCLAW_GATEWAY_TOKEN_FILE` | `/run/secrets/openclaw_gateway_token` | Docker secret with the OpenClaw Gateway token |
 | `OPENCLAW_AGENT` | `openclaw/default` | OpenAI-compatible agent target |
-| `LINK_LISTEN_HOST`, `LINK_LISTEN_PORT` | `0.0.0.0`, `8790` | Forwarder listener (internal network only) |
+| `LINK_MCP_TOKEN_FILE` | `/run/secrets/link_mcp_token` | Docker secret with the link caller token OpenClaw must send to the forwarder (32 to 256 printable characters, distinct from the other tokens) |
+| `LINK_LISTEN_HOST`, `LINK_LISTEN_PORT` | `127.0.0.1`, `8790` | Forwarder listener. Loopback by default. In Docker, set it to the container's address on the internal network only, never a published interface |
 | `LINK_MAX_RUN_SECONDS` | `300` | Maximum run duration (10 to 3600) |
 | `LINK_MAX_TOOL_CALLS` | `25` | Tool-call budget per run (1 to 200) |
 | `LINK_POLL_SECONDS` | `15` | Wait between session requests when there is no work |
 | `LINK_RESUME_SECONDS` | `60` | Delay before a pending-approval ticket is resumed |
 
-Setting `VANTAR_AGENT_TOKEN` or `OPENCLAW_GATEWAY_TOKEN` in the environment is refused at startup. A missing or malformed secret file stops startup.
+Setting `VANTAR_AGENT_TOKEN`, `OPENCLAW_GATEWAY_TOKEN` or `LINK_MCP_TOKEN` in the environment is refused at startup. A missing or malformed secret file stops startup.
 
 Docker secrets (sketch for C-004):
 
@@ -56,11 +57,14 @@ services:
     build: ./apps/agent-host
     read_only: true
     networks: [agent_internal, egress]
-    secrets: [vantar_agent_token, openclaw_gateway_token]
+    secrets: [vantar_agent_token, openclaw_gateway_token, link_mcp_token]
 secrets:
   vantar_agent_token: { file: /etc/vantar/vantar_agent_token }      # on the host, never in the repository
   openclaw_gateway_token: { file: /etc/vantar/openclaw_gateway_token }
+  link_mcp_token: { file: /etc/vantar/link_mcp_token }              # also used by OpenClaw, see below
 ```
+
+**Link caller token.** The forwarder accepts a request only with `Authorization: Bearer <link token>`, compared in constant time, so a peer that merely reaches port 8790 cannot borrow the active session. OpenClaw sends it as a static header on its MCP server entry (`mcp.servers.vantar.headers`, verified in C-001). It only opens the forwarder: it is not a Vantar credential, it is dropped before forwarding and the session token is attached instead. Generate it per deployment (for example `openssl rand -base64 48`) and keep it outside the repository, like the other secrets.
 
 ## Behavior
 
@@ -69,6 +73,8 @@ secrets:
 | No assigned ticket (`204`) | Waits `LINK_POLL_SECONDS` |
 | Run message | `Ticket <id>.` or `Resume ticket <id>.`, nothing else. OpenClaw session key `vantar-ticket-<id>` |
 | MCP request from OpenClaw | Drops its headers except `content-type`, `accept`, `mcp-protocol-version`, `mcp-session-id`; adds `Authorization: Bearer <session token>`; relays the body and the response unchanged |
+| MCP request without the link caller token | `401`, nothing sent to Vantar, no budget used |
+| Batch (JSON array) or a body that is not one JSON object | `400` JSON-RPC `-32600`, nothing sent to Vantar, no budget used |
 | MCP request with no active run, or after the run stopped | `503`, nothing sent to Vantar |
 | Tool call over the budget | JSON-RPC error `-32000` to OpenClaw, nothing sent to Vantar, run aborted. Report `ESCALATE`, close `ESCALATED` |
 | Run longer than the limit (capped at session expiry) | Run aborted. Report `ESCALATE`, close `TIMEOUT` |
@@ -80,7 +86,7 @@ Report text is the agent's own text, truncated to 20,000 characters, never edite
 
 ## Integration check with OpenClaw (2026-12-20)
 
-Four containers on a Docker `--internal` network, no real credentials: the fake Vantar in [tests/integration/agent-host/c006-fake-vantar.ts](../../tests/integration/agent-host/c006-fake-vantar.ts) (real A-013 session service, real C-029 MCP handler, scripted pipeline), the fake model [c006-fake-model.mjs](../../tests/integration/agent-host/c006-fake-model.mjs), OpenClaw `2026.12.15` as Gateway with [c006-openclaw-config.json](../../tests/integration/agent-host/c006-openclaw-config.json), and vantar-link with both tokens mounted as read-only secret files.
+Four containers on a Docker `--internal` network, no real credentials: the fake Vantar in [tests/integration/agent-host/c006-fake-vantar.ts](../../tests/integration/agent-host/c006-fake-vantar.ts) (real A-013 session service, real C-029 MCP handler, scripted pipeline), the fake model [c006-fake-model.mjs](../../tests/integration/agent-host/c006-fake-model.mjs), OpenClaw `2026.12.15` as Gateway with [c006-openclaw-config.json](../../tests/integration/agent-host/c006-openclaw-config.json), and vantar-link with its three secrets mounted as read-only secret files. Before a run, replace `REPLACE_WITH_LINK_MCP_TOKEN` in the OpenClaw config with the value of the `link_mcp_token` secret.
 
 - T-1: session, run (`Ticket T-1.`), `ticket_get` through the forwarder, report `COMPLETE`, close `COMPLETE`.
 - T-2: `intune_device_wipe` returned `PENDING_APPROVAL`; session closed `PENDING_APPROVAL`; 8 seconds later resumed (`Resume ticket T-2.`) with the same session; `approval_status` returned `COMPLETED`; report `COMPLETE`, close `COMPLETE`.

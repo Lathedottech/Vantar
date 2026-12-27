@@ -6,6 +6,7 @@ export type EffectiveBasis =
   | "ticket-owner"
   | "owned-device"
   | "session-seen-device"
+  | "not-owner-destructive"
   | "ticket-scope"
   | "out-of-scope"
   | "protected-identity"
@@ -43,6 +44,7 @@ const BASIS_UNJUSTIFIED: ReadonlySet<EffectiveBasis> = new Set<EffectiveBasis>([
   "protected-identity",
   "unresolved-target",
   "canary",
+  "not-owner-destructive",
 ]);
 
 function invalid(reason: string): EffectiveAuthorityResult {
@@ -90,7 +92,10 @@ function pickBasis(
     case "user":
       return "ticket-owner";
     case "device":
-      return t.deviceOwnedByTicketOwner ? "owned-device" : "session-seen-device";
+      if (t.deviceOwnedByTicketOwner) return "owned-device";
+      // A device seen in the session is not enough for a destructive operation (same rule as the
+      // policy-engine guard R-guard-destructive-owner), so it is reported as unjustified.
+      return OPERATIONS[op].class === "destructive" ? "not-owner-destructive" : "session-seen-device";
     case "ticket":
     case "kb-query":
     case "approval":
@@ -160,7 +165,7 @@ function evaluate(contextIn: unknown, factsIn: unknown): EffectiveAuthorityResul
     valid: true,
     declared: { agent, session },
     effective: [pair],
-    exceedsTicketScope: !typedFacts.target.isInTicketScope || basis === "unresolved-target",
+    exceedsTicketScope: !typedFacts.target.isInTicketScope || basis === "unresolved-target" || basis === "not-owner-destructive",
     touchesProtectedIdentity: typedFacts.target.isProtectedIdentity,
     destructive: info.class === "destructive",
     delta: {

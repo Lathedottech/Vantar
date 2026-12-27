@@ -87,6 +87,10 @@ test("wipe of the owner's device vs another device", () => {
   const seen = evaluate("intune.device.get", { managedDeviceId: "FAKE-MDID-OTHER-1" });
   assert.equal(seen.effective[0]?.basis, "session-seen-device");
   assert.equal(seen.exceedsTicketScope, false);
+  const seenWipe = evaluate("intune.device.wipe", { managedDeviceId: "FAKE-MDID-OTHER-1" });
+  assert.equal(seenWipe.effective[0]?.basis, "not-owner-destructive");
+  assert.equal(seenWipe.exceedsTicketScope, true);
+  assert.equal(seenWipe.delta.effectiveNotJustified.length, 1);
 });
 
 test("protected identity is flagged", () => {

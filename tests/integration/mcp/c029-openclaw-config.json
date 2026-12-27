@@ -1,0 +1,43 @@
+{
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "c029-local": {
+        "baseUrl": "http://c029-model:3334/v1",
+        "api": "openai-completions",
+        "auth": "none",
+        "models": [
+          {
+            "id": "fake",
+            "name": "C-029 local fake model",
+            "reasoning": false,
+            "input": ["text"],
+            "contextWindow": 8192,
+            "maxTokens": 256,
+            "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+          }
+        ]
+      }
+    }
+  },
+  "agents": { "defaults": { "model": { "primary": "c029-local/fake" } } },
+  "tools": {
+    "profile": "minimal",
+    "alsoAllow": ["bundle-mcp"],
+    "toolSearch": false,
+    "deny": ["group:openclaw"]
+  },
+  "mcp": {
+    "servers": {
+      "vantar": {
+        "url": "http://c029-mcp:3333/mcp",
+        "transport": "streamable-http",
+        "headers": {
+          "Authorization": "Bearer vst_c029FixtureOnlyNotARealSessionToken00000000"
+        },
+        "connectionTimeoutMs": 3000,
+        "requestTimeoutMs": 5000
+      }
+    }
+  }
+}

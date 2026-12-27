@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  GRANT_MAC_DOMAIN,
   InMemoryUsedGrantStore,
   canonicalJson,
   hmacTestSigner,
@@ -33,11 +34,11 @@ const expected: ExpectedBinding = {
   paramsDigest: input.paramsDigest,
 };
 
-function setup(ttl = 30) {
+async function setup(ttl = 30) {
   let now = T0;
   const clock = { now: () => now };
   const store = new InMemoryUsedGrantStore();
-  const grant = issueGrant(input, signer, clock, ttl);
+  const grant = await issueGrant(input, signer, clock, ttl);
   return { clock, store, grant, setNow: (t: number) => { now = t; } };
 }
 
@@ -61,7 +62,7 @@ test("canonical JSON rules", () => {
 });
 
 test("issued grant matches the contract shape and round-trips", async () => {
-  const { clock, store, grant } = setup();
+  const { clock, store, grant } = await setup();
   assert.ok(isGrant(grant));
   assert.deepEqual(Object.keys(grant).sort(), ["claims", "signature"]);
   assert.equal(grant.claims.issuedAt, "2025-06-01T09:10:00Z");
@@ -72,33 +73,40 @@ test("issued grant matches the contract shape and round-trips", async () => {
   if (r.ok) assert.deepEqual(r.claims, grant.claims);
 });
 
-test("grant ids and nonces are unique", () => {
-  const { clock } = setup();
-  const a = issueGrant(input, signer, clock, 30);
-  const b = issueGrant(input, signer, clock, 30);
+test("grant ids and nonces are unique", async () => {
+  const { clock } = await setup();
+  const a = await issueGrant(input, signer, clock, 30);
+  const b = await issueGrant(input, signer, clock, 30);
   assert.notEqual(a.claims.grantId, b.claims.grantId);
   assert.notEqual(a.claims.nonce, b.claims.nonce);
 });
 
 test("optional approvalId can be omitted", async () => {
-  const { clock, store } = setup();
+  const { clock, store } = await setup();
   const { approvalId: _omit, ...rest } = input;
-  const g = issueGrant(rest, signer, clock, 30);
+  const g = await issueGrant(rest, signer, clock, 30);
   assert.ok(!("approvalId" in g.claims));
   assert.equal((await verifyGrant(g, expected, signer, clock, store)).ok, true);
 });
 
-test("issueGrant rejects bad ttl and bad input", () => {
-  const { clock } = setup();
-  for (const ttl of [0, -1, 301, 1.5, NaN]) assert.throws(() => issueGrant(input, signer, clock, ttl));
-  assert.throws(() => issueGrant({ ...input, paramsDigest: "nope" }, signer, clock, 30));
-  assert.throws(() => issueGrant({ ...input, operation: "x.y" as never }, signer, clock, 30));
+test("issueGrant rejects bad ttl and bad input", async () => {
+  const { clock } = await setup();
+  for (const ttl of [0, -1, 301, 1.5, NaN]) await assert.rejects(issueGrant(input, signer, clock, ttl));
+  await assert.rejects(issueGrant({ ...input, paramsDigest: "nope" }, signer, clock, 30));
+  await assert.rejects(issueGrant({ ...input, operation: "x.y" as never }, signer, clock, 30));
 });
 
+/** Signs claims with the grant domain prefix, overriding some fields, so lifetime checks run after the signature. */
+async function signedClaims(s: Awaited<ReturnType<typeof setup>>, over: Record<string, string>): Promise<unknown> {
+  const claims = { ...s.grant.claims, ...over };
+  const bytes = new TextEncoder().encode(GRANT_MAC_DOMAIN + canonicalJson(claims));
+  const mac = Buffer.from(await signer.sign(bytes)).toString("base64url");
+  return verifyGrant({ claims, signature: mac }, expected, signer, s.clock, s.store);
+}
 const rejections: Array<{
   name: string;
   reason: string;
-  run: (s: ReturnType<typeof setup>) => Promise<unknown> | unknown;
+  run: (s: Awaited<ReturnType<typeof setup>>) => Promise<unknown> | unknown;
 }> = [
   {
     name: "wrong operation",
@@ -126,9 +134,9 @@ const rejections: Array<{
     run: (s) => verifyGrant(s.grant, { ...expected, paramsDigest: paramsDigest({ other: 1 }) }, signer, s.clock, s.store),
   },
   {
-    name: "expired (at expiry instant)",
+    name: "expired (at expiry plus leeway)",
     reason: "EXPIRED",
-    run: (s) => { s.setNow(T0 + 30_000); return verifyGrant(s.grant, expected, signer, s.clock, s.store); },
+    run: (s) => { s.setNow(T0 + 32_000); return verifyGrant(s.grant, expected, signer, s.clock, s.store); },
   },
   {
     name: "expired (long after)",
@@ -138,12 +146,86 @@ const rejections: Array<{
   {
     name: "not yet valid",
     reason: "NOT_YET_VALID",
-    run: (s) => { s.setNow(T0 - 1000); return verifyGrant(s.grant, expected, signer, s.clock, s.store); },
+    run: (s) => { s.setNow(T0 - 2001); return verifyGrant(s.grant, expected, signer, s.clock, s.store); },
   },
   {
-    name: "wrong keyId",
-    reason: "KEY_ID_MISMATCH",
-    run: (s) => verifyGrant(s.grant, { ...expected, keyId: "FAKE-key-b" }, signer, s.clock, s.store),
+    name: "policyVersion mismatch",
+    reason: "POLICY_VERSION_MISMATCH",
+    run: (s) => verifyGrant(s.grant, { ...expected, policyVersion: "policy-FAKE-2" }, signer, s.clock, s.store),
+  },
+  {
+    name: "approvalId mismatch",
+    reason: "APPROVAL_MISMATCH",
+    run: (s) => verifyGrant(s.grant, { ...expected, expectedApprovalId: "apr-FAKE-0002" }, signer, s.clock, s.store),
+  },
+  {
+    name: "approval required but grant has none",
+    reason: "APPROVAL_REQUIRED",
+    run: async (s) => {
+      const { approvalId: _omit, ...rest } = input;
+      const g = await issueGrant(rest, signer, s.clock, 30);
+      return verifyGrant(g, { ...expected, requireApproval: true }, signer, s.clock, s.store);
+    },
+  },
+  {
+    name: "expectedApprovalId set but grant has none",
+    reason: "APPROVAL_MISMATCH",
+    run: async (s) => {
+      const { approvalId: _omit, ...rest } = input;
+      const g = await issueGrant(rest, signer, s.clock, 30);
+      return verifyGrant(g, { ...expected, expectedApprovalId: "apr-FAKE-0001" }, signer, s.clock, s.store);
+    },
+  },
+  {
+    name: "params given and digest differs",
+    reason: "PARAMS_MISMATCH",
+    run: (s) => {
+      const { paramsDigest: _d, ...rest } = expected;
+      return verifyGrant(s.grant, { ...rest, params: { ...params, reason: "FAKE-other" } }, signer, s.clock, s.store);
+    },
+  },
+  {
+    name: "params not canonicalizable",
+    reason: "PARAMS_MISMATCH",
+    run: (s) => {
+      const { paramsDigest: _d, ...rest } = expected;
+      return verifyGrant(s.grant, { ...rest, params: { a: 1.5 } }, signer, s.clock, s.store);
+    },
+  },
+  {
+    name: "neither params nor paramsDigest given",
+    reason: "INVALID_EXPECTATION",
+    run: (s) => {
+      const { paramsDigest: _d, ...rest } = expected;
+      return verifyGrant(s.grant, rest, signer, s.clock, s.store);
+    },
+  },
+  {
+    name: "both params and paramsDigest given",
+    reason: "INVALID_EXPECTATION",
+    run: (s) => verifyGrant(s.grant, { ...expected, params }, signer, s.clock, s.store),
+  },
+  {
+    name: "ttl longer than 300 s",
+    reason: "TTL_TOO_LONG",
+    run: (s) => signedClaims(s, { expiresAt: "2025-06-01T09:15:01Z" }),
+  },
+  {
+    name: "expiresAt not after issuedAt",
+    reason: "MALFORMED_GRANT",
+    run: (s) => signedClaims(s, { expiresAt: "2025-06-01T09:10:00Z" }),
+  },
+  {
+    name: "non-canonical base64url signature",
+    reason: "BAD_SIGNATURE",
+    run: (s) => {
+      // The last char of a 43-char signature carries 2 padding bits; flip one so it decodes to the same bytes.
+      const sig = s.grant.signature;
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+      const idx = alphabet.indexOf(sig.slice(-1));
+      const alt = alphabet[idx ^ 1] as string;
+      return verifyGrant({ ...s.grant, signature: sig.slice(0, -1) + alt }, expected, signer, s.clock, s.store);
+    },
   },
   {
     name: "signed by a different key",
@@ -188,13 +270,13 @@ const rejections: Array<{
   ...[null, undefined, "grant", 42, [], {}].map((bad) => ({
     name: `non-object input ${JSON.stringify(bad) ?? "undefined"}`,
     reason: "MALFORMED_GRANT",
-    run: (s: ReturnType<typeof setup>) => verifyGrant(bad, expected, signer, s.clock, s.store),
+    run: (s: Awaited<ReturnType<typeof setup>>) => verifyGrant(bad, expected, signer, s.clock, s.store),
   })),
 ];
 
 for (const c of rejections) {
   test(`rejects: ${c.name}`, async () => {
-    const s = setup();
+    const s = await setup();
     const r = (await c.run(s)) as { ok: boolean; reason?: string };
     assert.equal(r.ok, false);
     assert.equal(r.reason, c.reason);
@@ -202,21 +284,21 @@ for (const c of rejections) {
 }
 
 test("rejected verification does not consume the grant", async () => {
-  const s = setup();
+  const s = await setup();
   const bad = await verifyGrant(s.grant, { ...expected, operation: "intune.device.get" }, signer, s.clock, s.store);
   assert.equal(bad.ok, false);
   assert.equal((await verifyGrant(s.grant, expected, signer, s.clock, s.store)).ok, true);
 });
 
 test("replay is rejected", async () => {
-  const s = setup();
+  const s = await setup();
   assert.equal((await verifyGrant(s.grant, expected, signer, s.clock, s.store)).ok, true);
   const again = await verifyGrant(s.grant, expected, signer, s.clock, s.store);
   assert.deepEqual(again, { ok: false, reason: "REPLAYED" });
 });
 
 test("concurrent verification succeeds exactly once", async () => {
-  const s = setup();
+  const s = await setup();
   const results = await Promise.all(
     Array.from({ length: 10 }, () => verifyGrant(s.grant, expected, signer, s.clock, s.store)),
   );
@@ -224,23 +306,23 @@ test("concurrent verification succeeds exactly once", async () => {
 });
 
 test("store failure fails closed and verifyGrant does not throw", async () => {
-  const s = setup();
+  const s = await setup();
   const failing: UsedGrantStore = { markUsed: () => Promise.reject(new Error("db down")) };
   assert.deepEqual(await verifyGrant(s.grant, expected, signer, s.clock, failing), { ok: false, reason: "STORE_ERROR" });
-  const throwingSigner = { ...signer, verify: () => { throw new Error("kms down"); } };
+  const throwingSigner = { ...signer, verify: () => Promise.reject(new Error("kms down")) };
   assert.deepEqual(await verifyGrant(s.grant, expected, throwingSigner, s.clock, s.store), { ok: false, reason: "INTERNAL_ERROR" });
   const badClock = { now: () => { throw new Error("clock"); } };
   assert.deepEqual(await verifyGrant(s.grant, expected, signer, badClock, s.store), { ok: false, reason: "INTERNAL_ERROR" });
 });
 
 test("a store that answers anything but true is treated as replay", async () => {
-  const s = setup();
+  const s = await setup();
   const odd = { markUsed: () => Promise.resolve("yes") } as unknown as UsedGrantStore;
   assert.deepEqual(await verifyGrant(s.grant, expected, signer, s.clock, odd), { ok: false, reason: "REPLAYED" });
 });
 
 test("signature is checked before claims are trusted", async () => {
-  const s = setup();
+  const s = await setup();
   // Claims are altered to match a different request AND expired; signature check must win.
   const g = clone(s.grant) as { claims: Record<string, unknown> };
   g.claims["requestId"] = "req-FAKE-0002";
@@ -266,7 +348,7 @@ const tampers: Array<[string, (c: Record<string, unknown>) => void]> = [
 
 for (const [field, mutate] of tampers) {
   test(`tampering ${field} breaks the signature`, async () => {
-    const s = setup();
+    const s = await setup();
     const g = clone(s.grant) as { claims: Record<string, unknown> };
     mutate(g.claims);
     assert.ok(isGrant(g), "tampered grant must still be well-formed");
@@ -275,13 +357,13 @@ for (const [field, mutate] of tampers) {
   });
 }
 
-test("signer verify rejects wrong lengths without throwing", () => {
+test("signer verify rejects wrong lengths without throwing", async () => {
   const bytes = new TextEncoder().encode("x");
-  const mac = signer.sign(bytes);
-  assert.equal(signer.verify(bytes, mac), true);
-  assert.equal(signer.verify(bytes, mac.slice(1)), false);
-  assert.equal(signer.verify(bytes, new Uint8Array(0)), false);
-  assert.equal(signer.verify(bytes, new Uint8Array(64)), false);
+  const mac = await signer.sign(bytes);
+  assert.equal(await signer.verify(bytes, mac), true);
+  assert.equal(await signer.verify(bytes, mac.slice(1)), false);
+  assert.equal(await signer.verify(bytes, new Uint8Array(0)), false);
+  assert.equal(await signer.verify(bytes, new Uint8Array(64)), false);
   assert.throws(() => hmacTestSigner(new Uint8Array(4)));
 });
 
@@ -309,7 +391,7 @@ test("nothing is written to console during issue and verify", async () => {
   const saved = names.map((n) => console[n]);
   for (const n of names) console[n] = (...a: unknown[]) => { calls.push(a); };
   try {
-    const s = setup();
+    const s = await setup();
     await verifyGrant(s.grant, expected, signer, s.clock, s.store);
     await verifyGrant(s.grant, expected, signer, s.clock, s.store);
     await verifyGrant({ junk: true }, expected, signer, s.clock, s.store);
@@ -328,7 +410,103 @@ test("repo fixtures: valid Grant shape accepted, invalid rejected", async () => 
   assert.ok(!isGrantClaims(read("invalid/GrantClaims.bad-digest.json")));
   assert.ok(!isGrantClaims(read("invalid/GrantClaims.extra-property.json")));
   // The fixture signature is a placeholder and must not verify with the test key.
-  const s = setup();
+  const s = await setup();
   const r = await verifyGrant(read("valid/Grant.wipe.json"), expected, signer, { now: () => Date.UTC(2025, 5, 1, 9, 10, 5) }, s.store);
   assert.deepEqual(r, { ok: false, reason: "BAD_SIGNATURE" });
+});
+
+test("MAC covers the domain prefix: a MAC over bare canonical claims is rejected", async () => {
+  const s = await setup();
+  const bare = new TextEncoder().encode(canonicalJson(s.grant.claims));
+  const signature = Buffer.from(await signer.sign(bare)).toString("base64url");
+  const r = await verifyGrant({ claims: s.grant.claims, signature }, expected, signer, s.clock, s.store);
+  assert.deepEqual(r, { ok: false, reason: "BAD_SIGNATURE" });
+  const prefixed = new TextEncoder().encode(GRANT_MAC_DOMAIN + canonicalJson(s.grant.claims));
+  const good = Buffer.from(await signer.sign(prefixed)).toString("base64url");
+  assert.equal(good, s.grant.signature);
+});
+test("accepts matching policyVersion, approval binding and params", async () => {
+  const s = await setup();
+  const { paramsDigest: _d, ...rest } = expected;
+  const r = await verifyGrant(
+    s.grant,
+    { ...rest, params, policyVersion: "policy-FAKE-1", requireApproval: true, expectedApprovalId: "apr-FAKE-0001" },
+    signer, s.clock, s.store,
+  );
+  assert.equal(r.ok, true);
+});
+test("clock leeway is 2 seconds on both edges", async () => {
+  for (const [delta, ok] of [[-2000, true], [31_999, true]] as const) {
+    const s = await setup();
+    s.setNow(T0 + delta);
+    assert.equal((await verifyGrant(s.grant, expected, signer, s.clock, s.store)).ok, ok, String(delta));
+  }
+});
+test("ttl of exactly 300 s is accepted", async () => {
+  const s = await setup(300);
+  assert.equal((await verifyGrant(s.grant, expected, signer, s.clock, s.store)).ok, true);
+});
+
+test("MAC covers the domain prefix: a MAC over bare canonical claims is rejected", async () => {
+  const s = await setup();
+  const bare = new TextEncoder().encode(canonicalJson(s.grant.claims));
+  const signature = Buffer.from(await signer.sign(bare)).toString("base64url");
+  const r = await verifyGrant({ claims: s.grant.claims, signature }, expected, signer, s.clock, s.store);
+  assert.deepEqual(r, { ok: false, reason: "BAD_SIGNATURE" });
+  const prefixed = new TextEncoder().encode(GRANT_MAC_DOMAIN + canonicalJson(s.grant.claims));
+  const good = Buffer.from(await signer.sign(prefixed)).toString("base64url");
+  assert.equal(good, s.grant.signature);
+});
+test("accepts matching policyVersion, approval binding and params", async () => {
+  const s = await setup();
+  const { paramsDigest: _d, ...rest } = expected;
+  const r = await verifyGrant(
+    s.grant,
+    { ...rest, params, policyVersion: "policy-FAKE-1", requireApproval: true, expectedApprovalId: "apr-FAKE-0001" },
+    signer, s.clock, s.store,
+  );
+  assert.equal(r.ok, true);
+});
+test("clock leeway is 2 seconds on both edges", async () => {
+  for (const delta of [-2000, 31_999]) {
+    const s = await setup();
+    s.setNow(T0 + delta);
+    assert.equal((await verifyGrant(s.grant, expected, signer, s.clock, s.store)).ok, true, String(delta));
+  }
+});
+test("ttl of exactly 300 s is accepted", async () => {
+  const s = await setup(300);
+  assert.equal((await verifyGrant(s.grant, expected, signer, s.clock, s.store)).ok, true);
+});
+
+test("MAC covers the domain prefix: a MAC over bare canonical claims is rejected", async () => {
+  const s = await setup();
+  const bare = new TextEncoder().encode(canonicalJson(s.grant.claims));
+  const signature = Buffer.from(await signer.sign(bare)).toString("base64url");
+  const r = await verifyGrant({ claims: s.grant.claims, signature }, expected, signer, s.clock, s.store);
+  assert.deepEqual(r, { ok: false, reason: "BAD_SIGNATURE" });
+  const prefixed = new TextEncoder().encode(GRANT_MAC_DOMAIN + canonicalJson(s.grant.claims));
+  const good = Buffer.from(await signer.sign(prefixed)).toString("base64url");
+  assert.equal(good, s.grant.signature);
+});
+test("accepts matching policyVersion, approval binding and params", async () => {
+  const s = await setup();
+  const { paramsDigest: _d, ...rest } = expected;
+  const r = await verifyGrant(
+    s.grant,
+    { ...rest, params, policyVersion: "policy-FAKE-1", requireApproval: true, expectedApprovalId: "apr-FAKE-0001" },
+    signer, s.clock, s.store,
+  );
+  assert.equal(r.ok, true);
+});
+test("clock leeway is 2 seconds on both edges", async () => {
+  for (const delta of [-2000, 31_999]) {
+    const s = await setup();
+    s.setNow(T0 + delta);
+    assert.equal((await verifyGrant(s.grant, expected, signer, s.clock, s.store)).ok, true, String(delta));
+  }
+});
+test("ttl of exactly 300 s is accepted", async () => {
+  const s = await setup(300);
+  assert.equal((await verifyGrant(s.grant, expected, signer, s.clock, s.store)).ok, true);
 });

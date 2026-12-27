@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { canonicalJson } from "./canonical.ts";
+import { canonicalJson, paramsDigest } from "./canonical.ts";
 import type {
   Clock,
   ExpectedBinding,
@@ -16,6 +16,10 @@ import type {
 } from "./types.ts";
 
 export const MAX_GRANT_TTL_SECONDS = 300;
+/** Fixed clock-skew leeway for the not-yet-valid and expired checks. Not configurable. */
+export const CLOCK_LEEWAY_SECONDS = 2;
+/** Domain-separation prefix. The MAC covers this prefix followed by the canonical claims bytes. */
+export const GRANT_MAC_DOMAIN = "vantar-grant-v1\0";
 
 const OPERATIONS: ReadonlySet<string> = new Set<OperationId>([
   "ticket.get",
@@ -106,14 +110,24 @@ export function isGrant(v: unknown): v is Grant {
 }
 
 function claimBytes(claims: GrantClaims): Uint8Array {
-  return new TextEncoder().encode(canonicalJson(claims));
+  return new TextEncoder().encode(GRANT_MAC_DOMAIN + canonicalJson(claims));
+}
+/** Decodes a base64url signature. Returns null when it does not re-encode to the same string. */
+function decodeSignature(s: string): Uint8Array | null {
+  const buf = Buffer.from(s, "base64url");
+  return buf.toString("base64url") === s ? new Uint8Array(buf) : null;
 }
 
 /**
  * Signs grant claims. Throws on invalid input (caller bug). Lifetime is 1..300 seconds;
  * the value comes from configuration (D-069), not from this library.
  */
-export function issueGrant(input: GrantClaimsInput, signer: Signer, clock: Clock, ttlSeconds: number): Grant {
+export async function issueGrant(
+  input: GrantClaimsInput,
+  signer: Signer,
+  clock: Clock,
+  ttlSeconds: number,
+): Promise<Grant> {
   if (!Number.isInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > MAX_GRANT_TTL_SECONDS) {
     throw new Error("issueGrant: ttlSeconds out of range");
   }
@@ -131,7 +145,7 @@ export function issueGrant(input: GrantClaimsInput, signer: Signer, clock: Clock
     nonce: randomBytes(16).toString("base64url"),
   };
   if (!isGrantClaims(claims)) throw new Error("issueGrant: invalid claims");
-  const mac = signer.sign(claimBytes(claims));
+  const mac = await signer.sign(claimBytes(claims));
   return { claims, signature: Buffer.from(mac).toString("base64url") };
 }
 
@@ -141,7 +155,7 @@ function reject(reason: RejectReason): VerifyResult {
 
 /**
  * Verifies a grant for one call. Never throws; every error path rejects.
- * Order: shape, key id, signature, then time, binding, and last the single-use mark.
+ * Order: expectation, shape, signature, then lifetime, time window, binding, approval, and last the single-use mark.
  * No claim is used for a decision before the signature has verified.
  */
 export async function verifyGrant(
@@ -152,24 +166,44 @@ export async function verifyGrant(
   usedStore: UsedGrantStore,
 ): Promise<VerifyResult> {
   try {
+    if ((expected.paramsDigest === undefined) === (expected.params === undefined)) return reject("INVALID_EXPECTATION");
     if (!isGrant(grant)) return reject("MALFORMED_GRANT");
-    if (expected.keyId !== undefined && expected.keyId !== signer.keyId) return reject("KEY_ID_MISMATCH");
-
-    const mac = new Uint8Array(Buffer.from(grant.signature, "base64url"));
-    if (!signer.verify(claimBytes(grant.claims), mac)) return reject("BAD_SIGNATURE");
+    const macBytes = decodeSignature(grant.signature);
+    if (macBytes === null) return reject("BAD_SIGNATURE");
+    if ((await signer.verify(claimBytes(grant.claims), macBytes)) !== true) return reject("BAD_SIGNATURE");
 
     const c = grant.claims;
     const now = clock.now();
     const issuedAt = parseTimestamp(c.issuedAt);
     const expiresAt = parseTimestamp(c.expiresAt);
     if (issuedAt === null || expiresAt === null || !Number.isFinite(now)) return reject("MALFORMED_GRANT");
-    if (now < issuedAt) return reject("NOT_YET_VALID");
-    if (now >= expiresAt) return reject("EXPIRED");
+    if (expiresAt <= issuedAt) return reject("MALFORMED_GRANT");
+    if (expiresAt - issuedAt > MAX_GRANT_TTL_SECONDS * 1000) return reject("TTL_TOO_LONG");
+    const leewayMs = CLOCK_LEEWAY_SECONDS * 1000;
+    if (now < issuedAt - leewayMs) return reject("NOT_YET_VALID");
+    if (now >= expiresAt + leewayMs) return reject("EXPIRED");
 
     if (c.requestId !== expected.requestId) return reject("WRONG_REQUEST");
     if (c.operation !== expected.operation) return reject("WRONG_OPERATION");
     if (c.target.type !== expected.target.type || c.target.id !== expected.target.id) return reject("WRONG_TARGET");
-    if (c.paramsDigest !== expected.paramsDigest) return reject("PARAMS_MISMATCH");
+    let digest: string;
+    if (expected.paramsDigest !== undefined) {
+      digest = expected.paramsDigest;
+    } else {
+      try {
+        digest = paramsDigest(expected.params);
+      } catch {
+        return reject("PARAMS_MISMATCH");
+      }
+    }
+    if (c.paramsDigest !== digest) return reject("PARAMS_MISMATCH");
+    if (expected.policyVersion !== undefined && c.policyVersion !== expected.policyVersion) {
+      return reject("POLICY_VERSION_MISMATCH");
+    }
+    if (expected.requireApproval === true && c.approvalId === undefined) return reject("APPROVAL_REQUIRED");
+    if (expected.expectedApprovalId !== undefined && c.approvalId !== expected.expectedApprovalId) {
+      return reject("APPROVAL_MISMATCH");
+    }
 
     let first: boolean;
     try {

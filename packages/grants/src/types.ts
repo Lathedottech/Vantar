@@ -51,9 +51,15 @@ export interface ExpectedBinding {
   readonly requestId: string;
   readonly operation: OperationId;
   readonly target: TargetRef;
-  readonly paramsDigest: string;
-  /** When set, must equal signer.keyId. The contract has no keyId claim, so this is checked outside the grant. */
-  readonly keyId?: string;
+  /** Digest of the params the adapter will execute. Give exactly one of `paramsDigest` and `params`. */
+  readonly paramsDigest?: string;
+  /** The params the adapter will execute. verifyGrant computes the digest itself. */
+  readonly params?: unknown;
+  readonly policyVersion?: string;
+  /** When true, a grant without `approvalId` is rejected. */
+  readonly requireApproval?: boolean;
+  /** When set, the grant's `approvalId` must equal it exactly. */
+  readonly expectedApprovalId?: string;
 }
 
 export interface Clock {
@@ -63,9 +69,9 @@ export interface Clock {
 
 export interface Signer {
   readonly keyId: string;
-  sign(bytes: Uint8Array): Uint8Array;
-  /** Constant-time check. Returns false on any mismatch. */
-  verify(bytes: Uint8Array, mac: Uint8Array): boolean;
+  sign(bytes: Uint8Array): Promise<Uint8Array>;
+  /** Constant-time check. Resolves false on any mismatch. */
+  verify(bytes: Uint8Array, mac: Uint8Array): Promise<boolean>;
 }
 
 export interface UsedGrantStore {
@@ -78,14 +84,18 @@ export interface UsedGrantStore {
 
 export type RejectReason =
   | "MALFORMED_GRANT"
-  | "KEY_ID_MISMATCH"
+  | "INVALID_EXPECTATION"
   | "BAD_SIGNATURE"
   | "NOT_YET_VALID"
   | "EXPIRED"
+  | "TTL_TOO_LONG"
   | "WRONG_REQUEST"
   | "WRONG_OPERATION"
   | "WRONG_TARGET"
   | "PARAMS_MISMATCH"
+  | "POLICY_VERSION_MISMATCH"
+  | "APPROVAL_REQUIRED"
+  | "APPROVAL_MISMATCH"
   | "REPLAYED"
   | "STORE_ERROR"
   | "INTERNAL_ERROR";

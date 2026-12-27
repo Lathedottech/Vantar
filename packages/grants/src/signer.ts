@@ -14,12 +14,12 @@ export function hmacTestSigner(key: Uint8Array, keyId = "FAKE-test-key-1"): Sign
   const mac = (bytes: Uint8Array): Buffer => createHmac("sha256", keyCopy).update(bytes).digest();
   return {
     keyId,
-    sign: (bytes) => new Uint8Array(mac(bytes)),
+    sign: (bytes) => Promise.resolve(new Uint8Array(mac(bytes))),
     verify: (bytes, given) => {
       const expected = mac(bytes);
       // Length check first: timingSafeEqual throws on unequal lengths.
-      if (given.length !== expected.length) return false;
-      return timingSafeEqual(expected, given);
+      if (given.length !== expected.length) return Promise.resolve(false);
+      return Promise.resolve(timingSafeEqual(expected, given));
     },
   };
 }

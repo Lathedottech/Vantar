@@ -37,7 +37,7 @@ Action before step 1 of the deployment sequence: confirm with the hackathon rule
 | Amplify Hosting and backend | Plan allowances (Basic: free) | Low traffic, judging period | $0 on Basic | See section 2. |
 | EC2 instance | Instance hours, EBS volume, public IPv4 | One instance. Hours depend on stop and start discipline. | Verify | Largest fixed cost. Stop outside development, demo and judging. Instance size depends on OpenClaw sizing, a small general-purpose size is a starting assumption, not a measurement. |
 | Public IPv4 address | Hourly while allocated | One | Verify | Billed as a public IPv4 address. |
-| Bedrock | Input and output tokens per model | Hundreds of tool-using conversations during testing and demo | Verify per model | Choose the model by cost and tool-use quality. Cap max tokens. Dominant variable cost. |
+| Bedrock | Input and output tokens per model | About 300 runs in testing and demo, about 100,000 input and 3,000 output tokens each (assumption) | Claude Haiku 5.5, EU profile: about $0.11 input and $0.55 output per million tokens (third-party, verify) | Proposed in C-002: about $0.012 per run, 3 to 4 USD for the project. `maxTokens` 1024. See [bedrock-model-and-knowledge-base](../04-agent/bedrock-model-and-knowledge-base.md) section 4. |
 | Lambda | Requests, GB-seconds | Thousands of calls | Verify | Likely within the Lambda free allowance. Confirm. |
 | API Gateway HTTP API | Per million requests | Thousands of calls | Verify | New-account free allowances are time limited. Do not assume. |
 | AppSync | Operations and connection minutes | Low | Verify | |

@@ -50,6 +50,8 @@ Closing task: for DECIDED rows, the task that implements or verifies the decisio
 | D-031 | Dates in the timeline are internal targets, not commitments, until the 2026-12-18 decision point | Team | A-054 | [hackathon-timeline](../07-submission/hackathon-timeline.md) sections 4 and 5 | See D-047 |
 | D-032 | Add `ticket.get` and `approval.status` to the tool registry and policies | A | C-014 | [mcp-integration](../04-agent/mcp-integration.md) section 9 | |
 | D-055 | Policy engine technology: declarative YAML rules with a custom TypeScript evaluator (OPA and Cedar rejected) | A | A-007 | [ADR-0008](architecture-decisions/0008-policy-evaluation-technology.md), [policies/README](../../policies/README.md) | ACCEPTED (owner) 2026-12-14. Accept the ADR to move it to DECIDED |
+| D-035 | Bedrock model (cost and tool-use quality) | C | C-002 | [bedrock-model-and-knowledge-base](../04-agent/bedrock-model-and-knowledge-base.md) sections 2 and 4, [openclaw-architecture](../04-agent/openclaw-architecture.md) section 5 | Claude Haiku 5.5 through the EU geo cross-region inference profile (`eu.` model ID) from eu-central-1. `maxTokens` 1024. About 3 to 4 USD for the project at unverified prices. Awaiting Team A review, price check and the test prompt |
+| D-037 | Knowledge Base source and its adapter credential | C | C-002 | [bedrock-model-and-knowledge-base](../04-agent/bedrock-model-and-knowledge-base.md) section 3, [acme-environment-architecture](../03-microsoft/acme-environment-architecture.md) U5 | Static Markdown articles in `services/execution-adapters/knowledge-base/articles/`, packaged with the B-035 adapter. No credential, no Microsoft permission. Bedrock Knowledge Bases, SharePoint and S3 rejected. Awaiting Team A review |
 
 ## 3. OPEN
 
@@ -57,9 +59,7 @@ Closing task: for DECIDED rows, the task that implements or verifies the decisio
 |---|---|---|---|---|---|
 | D-033 | AWS region, and Bedrock model access in that region | B | B-003 | [aws-reference-architecture](../02-aws/aws-reference-architecture.md) section 7 | OpenClaw defaults to `us-east-1` |
 | D-034 | Does the Amplify Free Tier ("Basic" plan) cover the Gen 2 backend (Cognito, AppSync, DynamoDB, Lambda)? | B | B-003 | [cost-estimates](../02-aws/cost-estimates.md) section 2, [hackathon-strategy](../00-overview/hackathon-strategy.md) Q2 | External: hackathon rules and Amplify console. Needed before deployment step 1 |
-| D-035 | Bedrock model (cost and tool-use quality) | C | C-002 | [openclaw-architecture](../04-agent/openclaw-architecture.md) section 5, [cost-estimates](../02-aws/cost-estimates.md) | |
 | D-036 | Ticket source and requester mapping | A | A-015 | [acme-environment-architecture](../03-microsoft/acme-environment-architecture.md) U6 | A2 proposes Vantar-owned tickets (D-020) |
-| D-037 | Knowledge Base source and its adapter credential | C | C-002 | [acme-environment-architecture](../03-microsoft/acme-environment-architecture.md) U5, [aws-reference-architecture](../02-aws/aws-reference-architecture.md) section 7 | |
 | D-038 | Wipe live or labeled dry run | A | A-031 | [hackathon-strategy](../00-overview/hackathon-strategy.md) Q6, [use-cases](../00-overview/use-cases.md) G-06 | A-031 is OPTIONAL. Becomes MVP_REQUIRED if A-009 confirms license and device. External |
 | D-039 | Wipe parameters (`keepEnrollmentData`, `keepUserData`) for the demo device | A | A-030 | [acme-environment-architecture](../03-microsoft/acme-environment-architecture.md) U8 | Fixed by policy, never by the model |
 | D-040 | Are sign-in logs required for UC-01? | Team | A-009 | [use-cases](../00-overview/use-cases.md) G-01 | Needs a new task and permission review if yes |

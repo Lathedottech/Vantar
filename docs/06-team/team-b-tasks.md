@@ -34,7 +34,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] The answer cites the official rules or console and the date. A budget alert exists.
 
 ### B-004 · Amplify Gen 2 scaffold, Cognito and public URL
-`Phase 0 · P0 · L · MVP_REQUIRED · REVIEW · Depends: B-001, B-003 · Replaces: TASK-108, TASK-601, B-009 · Labels: team-b, aws, frontend, security`
+`Phase 0 · P0 · L · MVP_REQUIRED · DONE · Depends: B-001, B-003 · Replaces: TASK-108, TASK-601, B-009 · Labels: team-b, aws, frontend, security`
 **Objective and scope:** Deploy the workspace shell on Amplify Hosting from `main`. Cognito user pool with groups `Admin`, `Approver`, `Viewer`, self sign-up off, and a procedure for short-lived judge accounts. `needs-approval`.
 **Deliverables:** deployed shell, auth definition, demo account procedure.
 - [ ] The public URL loads. An unauthenticated user reads no data. No secret is in the bundle or repository.
@@ -52,13 +52,13 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] One entry per objective once the first related task is done.
 
 ### B-029 · Judging criteria and submission checklist
-`Phase 0 · P0 · S · MVP_REQUIRED · REVIEW · Depends: none · Replaces: TASK-612 · Labels: team-b, hackathon, documentation`
+`Phase 0 · P0 · S · MVP_REQUIRED · DONE · Depends: none · Replaces: TASK-612 · Labels: team-b, hackathon, documentation`
 **Objective and scope:** Verify requirements R1 to R8 and the judging weights against the official rules and keep the checklist current. Done early because it can change the plan.
 **Deliverables:** `docs/07-submission/judging-criteria.md`, `submission-checklist.md`, updated strategy document.
 - [ ] Each of R1 to R8 is marked verified with source and date, or listed as open.
 
 ### B-036 · Steering files and root documents
-`Phase 0 · P2 · S · OPTIONAL · IN_PROGRESS · Depends: none · Replaces: TASK-113, A-011 · Labels: team-b, documentation`
+`Phase 0 · P2 · S · OPTIONAL · REVIEW · Depends: none · Replaces: TASK-113, A-011 · Labels: team-b, documentation`
 **Objective and scope:** Complete the root `AGENTS.md`, the four steering files and `repository-structure.md`. README, CONTRIBUTING and SECURITY are drafted.
 **Deliverables:** the listed files.
 - [ ] No placeholder text remains in those files.
@@ -73,7 +73,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] No Vantar role can `UpdateItem` or `DeleteItem` on `AuditEvent`.
 
 ### B-010 · Gateway hosting
-`Phase 1 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: **A-003**, B-004 · Replaces: TASK-209 · Labels: team-b, aws, backend`
+`Phase 1 · P0 · M · MVP_REQUIRED · REVIEW · Depends: **A-003**, B-004 · Replaces: TASK-209 · Labels: team-b, aws, backend`
 **Objective and scope:** HTTP API with `/mcp` and `/agent/*` routes, Lambda packaging for the gateway handler, throttling, access logs without tokens, reserved concurrency, structured logs to CloudWatch. `needs-approval`.
 **Deliverables:** infrastructure definition, deployed stub endpoint.
 - [ ] A request without a valid token is rejected. Logs hold no tokens or argument values.
@@ -230,15 +230,15 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-20. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5), B-029 (PR open), B-016 (PR #28), B-025 (PR open). In progress: B-003 (PR open; region and budget recorded).
+As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs), B-016 (PR #28, sign-in and navigation) and B-025 (PR #35, landing page). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 20 |
-| IN_PROGRESS | 2 |
+| NOT_STARTED | 19 |
+| IN_PROGRESS | 1 |
 | BLOCKED | 0 |
 | REVIEW | 4 |
-| DONE | 2 |
+| DONE | 4 |
 | **Total** | **28** |
 
 | Scope class | Tasks | Person-days |
@@ -251,4 +251,4 @@ As of 2026-12-20. Done: B-001 (PR #1), B-005 (PR #6). In review: B-004 (PR #5), 
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 5 | 3 | 0 | 4 | 0 | 3 | 6 | 2 |
 
-In progress (designs or drafts exist, nothing complete): B-036.
+No Team B task is in progress except B-003 (see the status line above).

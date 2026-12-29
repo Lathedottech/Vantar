@@ -58,7 +58,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] Each of R1 to R8 is marked verified with source and date, or listed as open.
 
 ### B-036 · Steering files and root documents
-`Phase 0 · P2 · S · OPTIONAL · REVIEW · Depends: none · Replaces: TASK-113, A-011 · Labels: team-b, documentation`
+`Phase 0 · P2 · S · OPTIONAL · DONE · Depends: none · Replaces: TASK-113, A-011 · Labels: team-b, documentation`
 **Objective and scope:** Complete the root `AGENTS.md`, the four steering files and `repository-structure.md`. README, CONTRIBUTING and SECURITY are drafted.
 **Deliverables:** the listed files.
 - [ ] No placeholder text remains in those files.
@@ -164,7 +164,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] A real run of each canonical scenario is visible with the expected decision.
 
 ### B-025 · Landing page
-`Phase 6 · P1 · M · MVP_REQUIRED · NOT_STARTED · Depends: B-004 · Replaces: TASK-603 · Labels: team-b, frontend, hackathon`
+`Phase 6 · P1 · M · MVP_REQUIRED · REVIEW · Depends: B-004 · Replaces: TASK-603 · Labels: team-b, frontend, hackathon`
 **Objective and scope:** Thesis, the three decisions and the scenarios, link to the Workspace. Copy from the overview. No unimplemented claims. Keep to one page.
 **Deliverables:** landing page.
 - [ ] Loads without sign-in and without secrets.
@@ -229,16 +229,16 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 A Team B task is done when its acceptance criteria and A's security criteria for it are checked, the change is merged to `main` with relevant checks passing, no secret is in the repository or bundle, IAM follows the least-privilege model and A has reviewed it where required, the UI shows backend decisions without altering them, and related documents are updated. Cloud resources are created only after approval.
 
 ## 8. Current progress summary
-
+As of the last merge (#39). Done: B-001, B-004, B-005, B-029, B-036. In review: B-010 (merged, token check is format only), B-016 (merged, live sign-in test pending), B-025 (PR #35). In progress: B-003 (AWS Support answer on the BCU allowance).
 As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs) and B-016 (PR #28, sign-in and navigation). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 20 |
+| NOT_STARTED | 19 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
 | REVIEW | 3 |
-| DONE | 4 |
+| DONE | 5 |
 | **Total** | **28** |
 
 | Scope class | Tasks | Person-days |

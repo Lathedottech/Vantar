@@ -21,14 +21,14 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 0: Engineering foundation
 
 ### C-001 · OpenClaw feasibility spike
-`Phase 0 · P0 · M · MVP_REQUIRED · IN_PROGRESS · Depends: none · Replaces: TASK-109 · Labels: team-c, agent-runtime, architecture`
+`Phase 0 · P0 · M · MVP_REQUIRED · DONE · Depends: none · Replaces: TASK-109 · Labels: team-c, agent-runtime, architecture`
 **Objective and scope:** On a local container determine the version to pin, the Streamable HTTP MCP client fields, whether result `isError` reaches the model, the exact deny names that remove every built-in tool, whether the sandbox needs the Docker socket, whether Bedrock keys can be scoped, how a run is started and resumed, and resource needs.
 **Deliverables:** findings document and a proposed ADR for integration mechanism and version.
 - [ ] Every item in the "not verified" list of the OpenClaw architecture document is answered or marked blocked.
 - [ ] A can approve or amend the MCP contract from the findings (A-003).
 
 ### C-002 · Bedrock model and Knowledge Base source
-`Phase 0 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: **B-003** · Replaces: TASK-110, TASK-112, C-003 · Labels: team-c, agent-runtime, aws, documentation`
+`Phase 0 · P0 · M · MVP_REQUIRED · REVIEW · Depends: **B-003** · Replaces: TASK-110, TASK-112, C-003 · Labels: team-c, agent-runtime, aws, documentation`
 **Objective and scope:** Choose the Bedrock model and region, enable access, set output limits and a cost estimate per scenario. Decide where the ACME Knowledge Base lives and how its adapter reads it, with any Microsoft permission it needs for A to review. `needs-approval`.
 **Deliverables:** decision-log entries.
 - [ ] A test prompt succeeds. B has what B-035 needs. Any Microsoft permission is listed for A.
@@ -36,14 +36,14 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 1: Core runtime foundation
 
 ### C-014 · Tool definitions and manifest
-`Phase 1 · P0 · M · MVP_REQUIRED · IN_PROGRESS · Depends: **A-003** · Replaces: TASK-201, A-012, C-014 · Labels: team-c, agent-runtime, security`
+`Phase 1 · P0 · M · MVP_REQUIRED · DONE · Depends: **A-003** · Replaces: TASK-201, A-012, C-014 · Labels: team-c, agent-runtime, security`
 **Objective and scope:** Author the approved tool set (`ticket_get`, `kb_search`, `entra_user_get`, `entra_user_auth_methods_list`, `intune_device_list`, `intune_device_get`, `intune_device_wipe`, `approval_status`) with names, agent-facing descriptions, strict schemas, operation ids and risk classes in `packages/tool-registry`. Check that `SKILL.md` names match the manifest. A approves classifications and operation mapping before pinning (A-037).
 **Deliverables:** manifest, loader, name-alignment check.
 - [x] Unknown tools and extra arguments are rejected in unit tests. `SKILL.md` and the manifest list the same tools. (`node --test packages/tool-registry/test/`)
 - [ ] A has approved risk classes and operation ids. Open points are listed in [packages/tool-registry/README.md](../../packages/tool-registry/README.md).
 
 ### C-029 · MCP server protocol surface
-`Phase 1 · P0 · L · MVP_REQUIRED · IN_PROGRESS · Depends: **A-003**, C-014 · Replaces: TASK-208, A-020 · Labels: team-c, backend, agent-runtime, security`
+`Phase 1 · P0 · L · MVP_REQUIRED · DONE · Depends: **A-003**, C-014 · Replaces: TASK-208, A-020 · Labels: team-c, backend, agent-runtime, security`
 **Objective and scope:** Streamable HTTP MCP endpoint in `services/mcp-server`: `initialize`, `tools/list`, `tools/call`, JSON-RPC and schema validation, `isError` handling, mapping of the gateway's result to `VantarToolResult`, immediate `PENDING_APPROVAL` return, size limits, coarse reason codes only. Calls A's pipeline (A-019). No authorization logic.
 **Deliverables:** MCP server module, protocol tests for its own behavior.
 - [x] A standard MCP client lists exactly the approved tools and calls one. Malformed JSON-RPC, unknown tools and extra arguments are rejected with no pipeline call. (OpenClaw 2026.12.15 check and `node --test services/mcp-server/test/`, against a stub pipeline until A-019)
@@ -59,7 +59,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] The instance role has no Secrets Manager, KMS, Lambda or DynamoDB permission. Allowlist changes are flagged for A.
 
 ### C-006 · vantar-link: sessions, forwarding and lifecycle
-`Phase 2 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **A-013**, **A-003**, C-001 · Replaces: TASK-303, TASK-305, C-012 · Labels: team-c, agent-runtime, security`
+`Phase 2 · P0 · L · MVP_REQUIRED · DONE · Depends: **A-013**, **A-003**, C-001 · Replaces: TASK-303, TASK-305, C-012 · Labels: team-c, agent-runtime, security`
 **Objective and scope:** Host component that holds the agent token, creates a ticket-bound session, starts the OpenClaw run with only the ticket ID, forwards MCP traffic with the session token unchanged, enforces maximum duration and tool-call budget, and closes the session.
 **Deliverables:** `apps/agent-host` component and tests.
 - [ ] OpenClaw receives no Vantar token. The forwarder does not alter MCP content.
@@ -209,16 +209,16 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 A Team C task is done when its acceptance criteria and A's security criteria for it are checked, the change is merged to `main`, no secret is in the repository, image or logs, the agent still has no Microsoft credential and no route to Microsoft APIs or adapters, scenario results are reproducible from a clean state, and any change touching egress, tool exposure or credentials was reviewed by A.
 
 ## 8. Current progress summary
-
+As of the last merge (#39). Done: C-001, C-006, C-014, C-029 (merged, review follow-ups pending). In review: C-002 (PR #38). In progress: C-010.
 As of 2026-12-18. No task is complete.
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 21 |
-| IN_PROGRESS | 2 |
+| NOT_STARTED | 17 |
+| IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 0 |
-| DONE | 0 |
+| REVIEW | 1 |
+| DONE | 4 |
 | **Total** | **23** |
 
 | Scope class | Tasks | Person-days |

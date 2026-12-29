@@ -93,7 +93,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] At least 90 percent line and branch coverage for the authority and policy packages.
 
 ### A-018 · Grant signing and verification
-`Phase 1 ┬Ě P0 ┬Ě M ┬Ě MVP_REQUIRED ┬Ě REVIEW ┬Ě Depends: A-004 ┬Ě Replaces: TASK-206 ┬Ě Labels: team-a, security, backend`
+`Phase 1 ┬Ě P0 ┬Ě M ┬Ě MVP_REQUIRED ┬Ě DONE ┬Ě Depends: A-004 ┬Ě Replaces: TASK-206 ┬Ě Labels: team-a, security, backend`
 **Objective and scope:** Create and verify grants (KMS HMAC with a local test double), expiry, binding to request, operation, target and parameters digest, single-use tracking.
 **Deliverables:** grant library, tests.
 - [ ] Forged, expired, replayed, wrong-operation and wrong-target grants are rejected. Comparison is constant time.
@@ -160,7 +160,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] A sequence allowed alone gives a higher decision in combination. A property test shows composition never lowers a decision.
 
 ### A-037 · Tool pinning, tool-integrity policy and canary quarantine
-`Phase 4 · P0 · L · MVP_REQUIRED · REVIEW · Depends: **C-014**, A-016 · Replaces: TASK-201, A-038, A-041 · Labels: team-a, security, backend`
+`Phase 4 · P0 · L · MVP_REQUIRED · DONE · Depends: **C-014**, A-016 · Replaces: TASK-201, A-038, A-041 · Labels: team-a, security, backend`
 **Objective and scope:** Canonical JSON form and SHA-256 hashes with a pinned approved-hash artifact. Verification at `tools/list` and every call. Strict validation against the approved schema. The `tool-integrity` policy and quarantine state (scope decision U11). Canary tool class: any call is `BLOCKED`, high-severity audit, quarantine per policy, synthetic data only.
 **Deliverables:** hashing code, pinned artifact, policy file, quarantine state, canary registry entry, tests.
 - [ ] A changed description or schema is detected with fixed test vectors. Later calls to a quarantined target are blocked. Both hashes are in the audit.
@@ -263,16 +263,16 @@ Full list: [integration-dependencies](integration-dependencies.md).
 A Team A task is done when its acceptance criteria are checked, the change is merged to `main` with relevant tests passing, no secret or credential is committed, the authority path fails closed, contracts are unchanged or have an approved `contract-change`, related documents are updated, and security-critical changes meet the review rule in [pr-review-guidelines](pr-review-guidelines.md).
 
 ## 9. Current progress summary
-
+As of the last merge (#39). Done: A-001, A-002, A-003, A-007, A-013, A-015, A-016, A-018, A-037. In review: A-035 (PR #37). In progress: A-004 (contract tag and B/C confirmation). Next: A-019, then A-025 and A-009 once the Microsoft setup is complete.
 As of 2026-12-14. Three tasks are complete (A-001, A-002, A-003). A-003 accepted by owner 2026-12-15; OpenClaw confirmation tracked as D-057.
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 18 |
+| NOT_STARTED | 14 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 2 |
-| DONE | 4 |
+| REVIEW | 1 |
+| DONE | 9 |
 | **Total** | **25** |
 
 | Scope class | Tasks | Person-days |

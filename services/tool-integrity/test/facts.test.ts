@@ -70,9 +70,9 @@ test("tool quarantine blocks later calls across sessions of the agent; release o
   assert.equal(toolFactsFor(TOOL, HASH, { ...s, scope: { sessionId: "FAKE-sess-2", agentId: SCOPE.agentId } }).isQuarantined, true);
   assert.equal(toolFactsFor(TOOL, HASH, { ...s, scope: { sessionId: SCOPE.sessionId, agentId: "FAKE-agent-2" } }).isQuarantined, false);
   assert.equal(toolFactsFor(TOOL, HASH, s).isQuarantined, true); // no automatic release
-  assert.deepEqual(admin.release("TOOL", { ...SCOPE, toolId: TOOL }, ""), { released: false });
+  assert.deepEqual(admin.release("TOOL", { ...SCOPE, toolId: TOOL }, "", "FAKE-reason"), { released: false, reason: "INVALID_ACTOR" });
   assert.equal(toolFactsFor(TOOL, HASH, s).isQuarantined, true);
-  assert.deepEqual(admin.release("TOOL", { ...SCOPE, toolId: TOOL }, "FAKE-admin-1"), { released: true });
+  assert.deepEqual(admin.release("TOOL", { ...SCOPE, toolId: TOOL }, "FAKE-admin-1", "FAKE-reason"), { released: true });
   assert.equal(toolFactsFor(TOOL, HASH, s).isQuarantined, false);
 });
 test("the store handed to the gateway has no release method", () => {
@@ -86,10 +86,11 @@ test("session quarantine is keyed by session and agent", () => {
   assert.equal(store.isSessionQuarantined(SCOPE.sessionId, "FAKE-agent-2"), false);
   assert.equal(store.isSessionQuarantined("FAKE-sess-2", SCOPE.agentId), false);
   assert.equal(store.list()[0]!.reason, "CANARY");
-  assert.equal(admin.release("SESSION", { ...SCOPE, toolId: "x@1" }, "FAKE-admin-1").released, true);
+  assert.equal(admin.release("SESSION", { ...SCOPE, toolId: "x@1" }, "FAKE-admin-1", "FAKE-reason").released, true);
   assert.equal(store.isSessionQuarantined(SCOPE.sessionId, SCOPE.agentId), false);
 });
 test("determinism", () => {
   const { s } = state();
   assert.deepEqual(toolFactsFor(TOOL, HASH, s), toolFactsFor(TOOL, HASH, s));
 });
+

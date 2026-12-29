@@ -10,7 +10,7 @@ import {
 import { evaluateDetailed, loadPolicySet } from "../../policy-engine/src/index.ts";
 import { ALL_POLICIES, FAKE_CLOCK, TENANT, VERSION } from "../../policy-engine/test/fixtures.ts";
 import {
-  CANARY_TOOLS, createInMemoryQuarantine, loadPins, recordQuarantine, sessionQuarantineFor, toolFactsProvider,
+  CANARY_TOOLS, createInMemoryQuarantine, loadPins, recordQuarantine, sessionQuarantineFor, toolFactsFor, toolFactsProvider,
 } from "../src/index.ts";
 
 const artifact = JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", "approved-tool-hashes.json"), "utf8"));
@@ -47,7 +47,9 @@ function pipeline() {
     }, deps);
     if (!built.ok) return "BLOCK";
     const detail = evaluateDetailed(set.policySet, built.context, built.facts, FAKE_CLOCK);
-    recordQuarantine(store, { sessionId, agentId: AGENT, toolId }, detail);
+    const tf = toolFactsFor(toolId, hash, { pins: loadPins(artifact), quarantine: store, scope });
+    const rec = recordQuarantine(store, { sessionId, agentId: AGENT, toolId }, { ...detail, integrityMismatch: tf.isApproved && !tf.integrityMatch });
+    if (!rec.ok) return "BLOCK"; // cannot record: fail the call
     if (detail.decision.decision === "ALLOW") spyAdapter(operation); // the gateway would call the adapter only here
     return detail.decision.decision;
   }
@@ -79,7 +81,7 @@ test("integrity mismatch is BLOCK, quarantines the tool, later correct-hash call
   assert.equal(p.call("FAKE-sess-1", TOOL, "ticket.get", HASH), "BLOCK");
   assert.equal(p.call("FAKE-sess-9", TOOL, "ticket.get", HASH), "BLOCK");
   assert.deepEqual(p.adapterCalls, []);
-  assert.equal(p.admin.release("TOOL", { sessionId: "FAKE-sess-1", agentId: AGENT, toolId: TOOL }, "FAKE-admin-1").released, true);
+  assert.equal(p.admin.release("TOOL", { sessionId: "FAKE-sess-1", agentId: AGENT, toolId: TOOL }, "FAKE-admin-1", "FAKE-reason").released, true);
   assert.equal(p.call("FAKE-sess-1", TOOL, "ticket.get", HASH), "ALLOW");
 });
 
@@ -88,3 +90,4 @@ test("unapproved tool is BLOCK and reaches no adapter", () => {
   assert.equal(p.call("FAKE-sess-1", "FAKE_unknown@1", "ticket.get", HASH), "BLOCK");
   assert.deepEqual(p.adapterCalls, []);
 });
+

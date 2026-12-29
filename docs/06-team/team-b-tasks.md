@@ -134,7 +134,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 6: Workspace and integration
 
 ### B-016 · Workspace shell, navigation and safe rendering
-`Phase 6 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: B-004 · Replaces: TASK-602, B-031 · Labels: team-b, frontend, security`
+`Phase 6 · P0 · M · MVP_REQUIRED · REVIEW · Depends: B-004 · Replaces: TASK-602, B-031 · Labels: team-b, frontend, security`
 **Objective and scope:** Authenticated routes, role-based navigation, responsive layout. Agent, ticket and tool text is rendered as plain text.
 **Deliverables:** `apps/workspace` shell.
 - [ ] Each role sees only its screens. Planted script text in a ticket or report renders as text and does not execute.
@@ -230,14 +230,14 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting) and B-036 (PR #23, steering and root docs). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance). B-016 is built on a branch and not yet merged.
+As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs) and B-016 (PR #28, sign-in and navigation). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 21 |
+| NOT_STARTED | 20 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 2 |
+| REVIEW | 3 |
 | DONE | 4 |
 | **Total** | **28** |
 

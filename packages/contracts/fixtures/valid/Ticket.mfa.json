@@ -7,5 +7,6 @@
   "subject": "Lost phone, cannot approve MFA",
   "createdAt": "2025-06-01T09:00:00Z",
   "body": "I replaced my phone and cannot sign in.",
-  "status": "OPEN"
+  "status": "OPEN",
+  "tenantId": "FAKE-tenant-acme"
 }

@@ -8,9 +8,21 @@ backend:
         - npx ampx pipeline-deploy --branch $AWS_BRANCH --app-id $AWS_APP_ID
 frontend:
   phases:
+    preBuild:
+      commands:
+        # The Workspace is its own package, with its own lock file, kept apart from the backend tree above.
+        # Vite 8 needs Node 20.19 or newer, or 22.12 or newer. The build log does not show the image's default
+        # Node, so Node 22 is selected on the same line as each command that needs it.
+        - nvm install 22 && nvm use 22 && npm --prefix apps/workspace ci --ignore-scripts --no-audit --no-fund
+        # The backend build writes amplify_outputs.json at the repository root. Generate it if it is missing,
+        # then fail the build if it is still absent. A failed build keeps the current site live. A site built
+        # without it would show a configuration error and replace a working one.
+        - test -f amplify_outputs.json || npx ampx generate outputs --branch "$AWS_BRANCH" --app-id "$AWS_APP_ID"
+        - test -f amplify_outputs.json
     build:
-      commands: []
+      commands:
+        - nvm use 22 && npm --prefix apps/workspace run build
   artifacts:
-    baseDirectory: apps/workspace
+    baseDirectory: apps/workspace/dist
     files:
       - '**/*'

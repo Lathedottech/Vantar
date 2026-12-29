@@ -3,5 +3,6 @@
   "attributes": {
     "ownerId": "alex.wilber@acme.onmicrosoft.com"
   },
-  "type": "user"
+  "type": "user",
+  "tenantId": "FAKE-tenant-acme"
 }

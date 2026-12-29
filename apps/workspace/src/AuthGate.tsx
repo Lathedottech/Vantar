@@ -1,6 +1,8 @@
-import { Authenticator } from "@aws-amplify/ui-react";
+import { Authenticator, useAuthenticator } from "@aws-amplify/ui-react";
 import { fetchAuthSession } from "aws-amplify/auth";
 import { useEffect, useState } from "react";
+import { entryView } from "./access/entry.ts";
+import { Landing } from "./Landing.tsx";
 import { Shell } from "./Shell.tsx";
 import { useBrowserPath } from "./useBrowserPath.ts";
 
@@ -35,10 +37,36 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
   return <Shell groups={state.groups} pathname={pathname} onNavigate={navigate} onSignOut={onSignOut} />;
 }
 
+function useHash(): string {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return hash;
+}
+
+// Signed-out visitors see the public landing page (B-025). The sign-in form shows only at #sign-in.
+function Gate() {
+  const { authStatus, signOut } = useAuthenticator((context) => [context.authStatus]);
+  const hash = useHash();
+  switch (entryView(authStatus, hash)) {
+    case "loading":
+      return <p className="status">Loading…</p>;
+    case "app":
+      return <SignedIn onSignOut={() => signOut()} />;
+    case "sign-in":
+      return <Authenticator hideSignUp />;
+    case "landing":
+      return <Landing />;
+  }
+}
+
 export function AuthGate() {
   return (
-    <Authenticator hideSignUp>
-      {({ signOut }) => <SignedIn onSignOut={() => signOut?.()} />}
-    </Authenticator>
+    <Authenticator.Provider>
+      <Gate />
+    </Authenticator.Provider>
   );
 }

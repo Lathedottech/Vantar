@@ -164,7 +164,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] A real run of each canonical scenario is visible with the expected decision.
 
 ### B-025 · Landing page
-`Phase 6 · P1 · M · MVP_REQUIRED · NOT_STARTED · Depends: B-004 · Replaces: TASK-603 · Labels: team-b, frontend, hackathon`
+`Phase 6 · P1 · M · MVP_REQUIRED · REVIEW · Depends: B-004 · Replaces: TASK-603 · Labels: team-b, frontend, hackathon`
 **Objective and scope:** Thesis, the three decisions and the scenarios, link to the Workspace. Copy from the overview. No unimplemented claims. Keep to one page.
 **Deliverables:** landing page.
 - [ ] Loads without sign-in and without secrets.
@@ -230,14 +230,14 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs) and B-016 (PR #28, sign-in and navigation). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
+As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs), B-016 (PR #28, sign-in and navigation) and B-025 (PR #35, landing page). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 20 |
+| NOT_STARTED | 19 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 3 |
+| REVIEW | 4 |
 | DONE | 4 |
 | **Total** | **28** |
 

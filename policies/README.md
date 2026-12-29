@@ -1,6 +1,6 @@
 # Policies
 
-Status: draft v0.1 (task A-007). The policy format and the rules in these files are design. The Policy Engine that loads them is task A-016 and does not exist yet. Technology decision: [ADR-0008](../docs/01-architecture/architecture-decisions/0008-policy-evaluation-technology.md).
+Status: draft v0.1 (task A-007). The policy format and the rules in these files are design. The Policy Engine (`services/policy-engine`, A-016) loads them with `loadPolicyFiles` (A-039), which rejects malformed YAML, duplicate keys, anchors, aliases and oversized files. Tests in `services/policy-engine/test/real-policies.test.ts` evaluate the scenarios against these real files. Technology decision: [ADR-0008](../docs/01-architecture/architecture-decisions/0008-policy-evaluation-technology.md).
 
 ## Files
 

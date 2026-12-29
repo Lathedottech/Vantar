@@ -18,5 +18,8 @@
     "aws-cdk-lib": "^2.200.0",
     "constructs": "^10.4.0",
     "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
   }
 }

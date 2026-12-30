@@ -63,7 +63,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] Each of U1 to U4 is resolved or marked blocked with the dry-run fallback chosen.
 
 ### A-056 · Security acceptance criteria and review of delegated work
-`Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: new · Labels: team-a, security, architecture`
+`Phase 1 · P0 · L · MVP_REQUIRED · REVIEW · Depends: none · Replaces: new · Labels: team-a, security, architecture`
 **Objective and scope:** A's recurring reviewer role: write the security acceptance criteria for delegated tasks before they start (section 5) and review each delegated security-critical pull request. Budgeted as about 3.5 person-days across the project.
 **Deliverables:** section 5 criteria kept current, recorded reviews on security-critical pull requests.
 - [ ] Every delegated security-critical task has its criteria in section 5 before work begins.
@@ -93,13 +93,13 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] At least 90 percent line and branch coverage for the authority and policy packages.
 
 ### A-018 · Grant signing and verification
-`Phase 1 ┬Ě P0 ┬Ě M ┬Ě MVP_REQUIRED ┬Ě REVIEW ┬Ě Depends: A-004 ┬Ě Replaces: TASK-206 ┬Ě Labels: team-a, security, backend`
+`Phase 1 ┬Ě P0 ┬Ě M ┬Ě MVP_REQUIRED ┬Ě DONE ┬Ě Depends: A-004 ┬Ě Replaces: TASK-206 ┬Ě Labels: team-a, security, backend`
 **Objective and scope:** Create and verify grants (KMS HMAC with a local test double), expiry, binding to request, operation, target and parameters digest, single-use tracking.
 **Deliverables:** grant library, tests.
 - [ ] Forged, expired, replayed, wrong-operation and wrong-target grants are rejected. Comparison is constant time.
 
 ### A-019 · Gateway decision pipeline with stub adapters
-`Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: A-013, A-015, A-016, A-018, **C-014** · Replaces: TASK-208 · Labels: team-a, backend, security`
+`Phase 1 · P0 · L · MVP_REQUIRED · DONE · Depends: A-013, A-015, A-016, A-018, **C-014** · Replaces: TASK-208 · Labels: team-a, backend, security`
 **Objective and scope:** Security-critical pipeline: validate session, build context, check tool integrity, evaluate, audit, issue grant, call a stub adapter. Fails closed at every stage. The MCP protocol layer is C-029. The audit writer is the in-memory implementation until B-013.
 **Deliverables:** `services/runtime-gateway` pipeline, counting stub adapters.
 - [ ] A local harness returns the expected decision for each canonical scenario input.
@@ -122,13 +122,13 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] Granted permissions equal `permissions-matrix.md`. No `ReadWrite` or directory-wide permission. No credential value appears in the repository, chat, logs or environment variables.
 
 ### A-025 · Graph authentication and adapter authorization hooks
-`Phase 3 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: A-004, A-018 · Replaces: TASK-404, A-026 · Labels: team-a, microsoft, security`
+`Phase 3 · P0 · M · MVP_REQUIRED · REVIEW · Depends: A-004, A-018 · Replaces: TASK-404, A-026 · Labels: team-a, microsoft, security`
 **Objective and scope:** Certificate-based app-only token acquisition with in-memory caching, one refresh on `401`, `Retry-After` handling, and the grant-verification hook adapters must call. Used by B-034 and A-030.
 **Deliverables:** Graph client module, grant hook, tests with a mock token endpoint.
 - [ ] `429` waits for `Retry-After`. `403` is not retried. Tokens are never logged. An adapter call without a verified grant is refused.
 
 ### A-030 · Intune wipe handler: preconditions and dry-run
-`Phase 3 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: A-025, A-015, **B-033** · Replaces: TASK-407 · Labels: team-a, microsoft, security`
+`Phase 3 · P0 · M · MVP_REQUIRED · REVIEW · Depends: A-025, A-015, **B-033** · Replaces: TASK-407 · Labels: team-a, microsoft, security`
 **Objective and scope:** Wipe handler built on the adapter framework: registry eligibility and owner check, parameters fixed by policy, attempt recorded before acting, `dry-run` as default with labeled output.
 **Deliverables:** wipe handler (dry-run path), tests.
 - [ ] A device outside the registry is refused before any Graph call. Dry-run output carries `mode: dry-run` and makes no Graph call.
@@ -148,26 +148,26 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 ### Phase 4: Advanced authority enforcement
 
 ### A-035 · Effective Authority Evaluator
-`Phase 4 · P0 · L · MVP_REQUIRED · REVIEW · Depends: A-015 · Replaces: TASK-203 · Labels: team-a, security, backend, testing`
+`Phase 4 · P0 · L · MVP_REQUIRED · DONE · Depends: A-015 · Replaces: TASK-203 · Labels: team-a, security, backend, testing`
 **Objective and scope:** Compute the authority a request would exercise from operation, target, delegated identity and task, and expose it to policy and to the decision record. Includes tests.
 **Deliverables:** evaluator, tests.
 - [ ] The decision record lists effective authority as operation and resource pairs. The same operation gives different results for the ticket owner and a non-owner.
 
 ### A-036 · Capability Composition (minimal)
-`Phase 4 · P1 · M · MVP_REQUIRED · NOT_STARTED · Depends: A-035 · Replaces: TASK-205 · Labels: team-a, security, backend`
+`Phase 4 · P1 · M · MVP_REQUIRED · REVIEW · Depends: A-035 · Replaces: TASK-205 · Labels: team-a, security, backend`
 **Objective and scope:** Track session capabilities and implement one composition rule that raises a decision. Only one rule in the MVP.
 **Deliverables:** composition module, rule, tests.
 - [ ] A sequence allowed alone gives a higher decision in combination. A property test shows composition never lowers a decision.
 
 ### A-037 · Tool pinning, tool-integrity policy and canary quarantine
-`Phase 4 · P0 · L · MVP_REQUIRED · REVIEW · Depends: **C-014**, A-016 · Replaces: TASK-201, A-038, A-041 · Labels: team-a, security, backend`
+`Phase 4 · P0 · L · MVP_REQUIRED · DONE · Depends: **C-014**, A-016 · Replaces: TASK-201, A-038, A-041 · Labels: team-a, security, backend`
 **Objective and scope:** Canonical JSON form and SHA-256 hashes with a pinned approved-hash artifact. Verification at `tools/list` and every call. Strict validation against the approved schema. The `tool-integrity` policy and quarantine state (scope decision U11). Canary tool class: any call is `BLOCKED`, high-severity audit, quarantine per policy, synthetic data only.
 **Deliverables:** hashing code, pinned artifact, policy file, quarantine state, canary registry entry, tests.
 - [ ] A changed description or schema is detected with fixed test vectors. Later calls to a quarantined target are blocked. Both hashes are in the audit.
 - [ ] A canary call reaches no adapter and returns no real data.
 
 ### A-039 · VIP-protection and destructive-actions policies
-`Phase 4 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: A-016, A-015 · Replaces: TASK-204, A-040 · Labels: team-a, security`
+`Phase 4 · P0 · M · MVP_REQUIRED · REVIEW · Depends: A-016, A-015 · Replaces: TASK-204, A-040 · Labels: team-a, security`
 **Objective and scope:** `vip-protection.yaml` (any protected identity is `BLOCK`, no exception in the MVP) and `destructive-actions.yaml` (destructive operations return at least `REQUIRE_APPROVAL`, and `BLOCK` for an ineligible target or different owner).
 **Deliverables:** two policy files, tests.
 - [ ] Megan by UPN, object ID, alias, case and encoding variants is blocked with the same response as any non-owner. Wipe on an eligible owned device gives `REQUIRE_APPROVAL`, on an unlisted device `BLOCK`.
@@ -185,7 +185,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 ### Phase 7: Testing and hackathon submission
 
 ### A-052 · Blocked-never-executes proof and fault injection
-`Phase 7 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: A-019, **B-033** · Replaces: TASK-505 · Labels: team-a, testing, security`
+`Phase 7 · P0 · L · MVP_REQUIRED · REVIEW · Depends: A-019, **B-033** · Replaces: TASK-505 · Labels: team-a, testing, security`
 **Objective and scope:** SEC-12 and SEC-14: counting adapter over every `BLOCK` reason, property test with random faults, adapter-side refusal cases, and the deployed check procedure.
 **Deliverables:** `tests/security` suite and deployed procedure.
 - [ ] All four layers in the testing strategy pass. Any counterexample becomes a stored regression case.
@@ -263,16 +263,16 @@ Full list: [integration-dependencies](integration-dependencies.md).
 A Team A task is done when its acceptance criteria are checked, the change is merged to `main` with relevant tests passing, no secret or credential is committed, the authority path fails closed, contracts are unchanged or have an approved `contract-change`, related documents are updated, and security-critical changes meet the review rule in [pr-review-guidelines](pr-review-guidelines.md).
 
 ## 9. Current progress summary
-
+As of the last merge (#41). Done: A-001, A-002, A-003, A-007, A-013, A-015, A-016, A-018, A-019, A-035, A-037. In review: A-025 (PR #47), A-030 (PR #49), A-036 (PR #42), A-039 (PR #43), A-052 (PR #46), A-056 (PR #48). In progress: A-004 (contract tag after Team B and C sign-off, issue #45). Blocked on external work: A-009 and A-023 (Microsoft setup), A-022 (C-004), A-042 (B-032).
 As of 2026-12-14. Three tasks are complete (A-001, A-002, A-003). A-003 accepted by owner 2026-12-15; OpenClaw confirmation tracked as D-057.
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 18 |
+| NOT_STARTED | 7 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 2 |
-| DONE | 4 |
+| REVIEW | 6 |
+| DONE | 11 |
 | **Total** | **25** |
 
 | Scope class | Tasks | Person-days |

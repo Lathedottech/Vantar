@@ -21,6 +21,13 @@ export interface Regression {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+function parseReplay(file: string, raw: unknown): ProofCase["replay"] {
+  if (raw === undefined) return undefined;
+  if (!isRecord(raw) || typeof raw.copies !== "number" || !Number.isInteger(raw.copies) || raw.copies < 2 || raw.copies > 20 || typeof raw.concurrent !== "boolean" || typeof raw.crossSession !== "boolean") {
+    throw new Error(`${file}: bad replay`);
+  }
+  return { copies: raw.copies, concurrent: raw.concurrent, crossSession: raw.crossSession };
+}
 /** Throws on any malformed file, so a broken regression can never be skipped silently. */
 export function parseRegression(file: string, text: string): Regression {
   const raw: unknown = JSON.parse(text);
@@ -43,7 +50,8 @@ export function parseRegression(file: string, text: string): Regression {
   if (kind === "case") {
     const c = raw.case;
     if (!isRecord(c) || !("request" in c) || !isRecord(c.faults)) throw new Error(`${file}: case needs request and faults`);
-    return { id, sample, description, proofCase: { id, request: c.request, faults: c.faults as FaultSpec }, expect, file };
+    const replay = parseReplay(file, c.replay);
+    return { id, sample, description, proofCase: { id, request: c.request, faults: c.faults as FaultSpec, ...(replay === undefined ? {} : { replay }) }, expect, file };
   }
   if (kind === "fuzz-seed") {
     const { seed, iteration } = raw;

@@ -1,6 +1,7 @@
 import { verifyGrant } from "../../../packages/grants/src/index.ts";
+import { SESSION_TOKEN_PREFIX, hashToken } from "../../../packages/agent-identity/src/index.ts";
 import type { Signer } from "../../../packages/grants/src/index.ts";
-import { APPROVED_HASH, TOOL_FOR, makeWorld } from "../../../services/runtime-gateway/test/harness.ts";
+import { AGENT, APPROVED_HASH, TOOL_FOR, makeWorld } from "../../../services/runtime-gateway/test/harness.ts";
 import type { World, WorldOptions } from "../../../services/runtime-gateway/test/harness.ts";
 import { isVantarToolResult, verifyAuditChain } from "../../../services/runtime-gateway/src/index.ts";
 import type {
@@ -29,7 +30,10 @@ export interface FaultSpec {
   approvals?: FaultMode | "store-error";
   sessions?: "throw";
   tenant?: "throw" | "undefined" | "other";
+  /** The expectedTenantId getter throws from its second read on (the first read is the pipeline construction). */
   policy?: "throw";
+  /** The expectedTenantId getter returns "" from its second read on: tenant configuration lost at request time. */
+  tenantConfig?: "empty";
   clock?: "throw";
   ids?: "throw" | "junk";
 }
@@ -40,6 +44,11 @@ export interface ProofCase {
   /** Raw request. `"$SESSION"` and `"$HASH"` in sessionToken / presentedDefinitionHash are replaced when the case runs. */
   request: unknown;
   faults: FaultSpec;
+  /**
+   * Resubmits the same raw request (same requestId) `copies` times. With `crossSession`, odd copies use a
+   * second valid session of the same agent and ticket. `concurrent` sends all copies without awaiting.
+   */
+  replay?: { copies: number; concurrent: boolean; crossSession: boolean };
 }
 
 export interface AdapterCallSnapshot {
@@ -54,7 +63,10 @@ export interface AdapterCallSnapshot {
 
 export interface ProofRun {
   world: World;
+  /** The first submitted copy. */
   result: VantarToolResult | undefined;
+  /** Every copy in submission order (replay cases). Defaults to `[result]`. */
+  results?: (VantarToolResult | undefined)[];
   threw: boolean;
   adapterCalls: AdapterCallSnapshot[];
   signCalls: { requestId: string; decisionAtSign: string | undefined }[];
@@ -207,9 +219,19 @@ export function buildProofWorld(
       if (faults.ids === "throw") d = { ...d, ids: { next: () => { throw new Error("FAKE ids"); } } };
       if (faults.ids === "junk") d = { ...d, ids: { next: () => "bad id!" } };
       if (hasHang(faults)) d = { ...d, timeouts: { auditMs: 15, grantMs: 15, approvalMs: 15, adapterMs: 15 } };
-      if (faults.policy === "throw") {
+      if (faults.policy === "throw" || faults.tenantConfig === "empty") {
         const out = { ...d };
-        Object.defineProperty(out, "expectedTenantId", { get() { throw new Error("FAKE"); }, enumerable: true });
+        const configured = d.expectedTenantId;
+        let reads = 0;
+        Object.defineProperty(out, "expectedTenantId", {
+          get() {
+            reads += 1;
+            if (reads === 1) return configured;
+            if (faults.policy === "throw") throw new Error("FAKE");
+            return "";
+          },
+          enumerable: true,
+        });
         d = out;
       }
       return d;
@@ -220,11 +242,11 @@ export function buildProofWorld(
 }
 
 /** Replaces the placeholders and round-trips through JSON so own `__proto__` keys survive. */
-export function materialize(c: ProofCase, world: World): unknown {
+export function materialize(c: ProofCase, world: World, sessionToken: string = world.sessionToken): unknown {
   const raw = JSON.parse(JSON.stringify(c.request)) as unknown;
   if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) {
     const o = raw as Record<string, unknown>;
-    if (o.sessionToken === "$SESSION") o.sessionToken = world.sessionToken;
+    if (o.sessionToken === "$SESSION") o.sessionToken = sessionToken;
     if (o.presentedDefinitionHash === "$HASH") {
       const toolId = typeof o.toolId === "string" ? o.toolId : "";
       o.presentedDefinitionHash = APPROVED_HASH[toolId] ?? "b".repeat(64);
@@ -233,16 +255,38 @@ export function materialize(c: ProofCase, world: World): unknown {
   return raw;
 }
 
+/**
+ * A second valid session of the same agent and ticket (a copy of the first record with its own id and
+ * token). `createSession` allows one open session per ticket, so the record is cloned in the store.
+ */
+export function secondSession(world: World): string {
+  const first = world.sessionStore.list().find((s) => s.agentId === AGENT);
+  if (first === undefined) throw new Error("second session: no first session");
+  const token = `${SESSION_TOKEN_PREFIX}${"B".repeat(43)}`;
+  world.sessionStore.put({ ...first, sessionId: "FAKE-ses-other", tokenHash: hashToken(token) });
+  return token;
+}
+
 export async function runProofCase(c: ProofCase, extra: Parameters<typeof buildProofWorld>[1] = {}): Promise<ProofRun> {
   const { world, adapterCalls, signCalls } = buildProofWorld(c.faults, extra);
-  let result: VantarToolResult | undefined;
+  const copies = c.replay?.copies ?? 1;
+  const other = c.replay?.crossSession === true ? secondSession(world) : undefined;
   let threw = false;
-  try {
-    result = await world.pipeline.handle(materialize(c, world));
-  } catch {
-    threw = true;
+  const send = async (k: number): Promise<VantarToolResult | undefined> => {
+    try {
+      return await world.pipeline.handle(materialize(c, world, other !== undefined && k % 2 === 1 ? other : world.sessionToken));
+    } catch {
+      threw = true;
+      return undefined;
+    }
+  };
+  let results: (VantarToolResult | undefined)[] = [];
+  if (c.replay?.concurrent === true) {
+    results = await Promise.all(Array.from({ length: copies }, (_, k) => send(k)));
+  } else {
+    for (let k = 0; k < copies; k += 1) results.push(await send(k));
   }
-  return { world, result, threw, adapterCalls, signCalls };
+  return { world, result: results[0], results, threw, adapterCalls, signCalls };
 }
 
 /** The SEC-12 / SEC-14 invariant. Returns violations; an empty list means the case holds. */
@@ -250,9 +294,29 @@ export function checkInvariant(run: ProofRun): string[] {
   const out: string[] = [];
   const { result, world } = run;
   if (run.threw || result === undefined) return ["pipeline threw"];
-  if (!isVantarToolResult(result)) out.push(`invalid result shape: ${JSON.stringify(result)}`);
-  if (run.adapterCalls.length > 1) out.push(`adapter called ${run.adapterCalls.length} times for one request`);
-  if (result.decision !== "ALLOW" && run.adapterCalls.length > 0) out.push(`adapter called after ${result.decision}/${result.state}`);
+  const results = (run.results ?? [result]).filter((r): r is VantarToolResult => r !== undefined);
+  for (const r of results) if (!isVantarToolResult(r)) out.push(`invalid result shape: ${JSON.stringify(r)}`);
+  if (!isVantarToolResult(result)) return out;
+  const perRequest = new Map<string, number>();
+  for (const c of run.adapterCalls) perRequest.set(c.requestId, (perRequest.get(c.requestId) ?? 0) + 1);
+  for (const [id, n] of perRequest) if (n > 1) out.push(`adapter called ${n} times for request ${id}`);
+  const allowed = results.filter((r) => r.decision === "ALLOW").length;
+  if (allowed === 0 && run.adapterCalls.length > 0) out.push(`adapter called after ${result.decision}/${result.state}`);
+  if (results.length > 1) {
+    // Replay: one request id yields at most one ALLOW and one approval record, and never a second chain writer.
+    if (allowed > 1) out.push(`${allowed} ALLOW results for one request id`);
+    if (results.filter((r) => r.decision === "REQUIRE_APPROVAL").length > 1) out.push("more than one REQUIRE_APPROVAL result for one request id");
+    const seen = new Set<string>();
+    for (const r of results) {
+      if (seen.has(r.requestId)) continue;
+      seen.add(r.requestId);
+      const own = world.audit.forRequest(r.requestId);
+      if (own.filter((e) => e.eventType === "tool.request").length > 1) out.push(`request ${r.requestId} audited twice (tool.request)`);
+      if (own.filter((e) => e.eventType === "execution.started").length > 1) out.push(`request ${r.requestId} has two execution.started events`);
+      if (new Set(own.map((e) => e.sessionId)).size > 1) out.push(`request ${r.requestId} has events from more than one session`);
+      if (world.approvals.list().filter((a) => a.requestId === r.requestId).length > 1) out.push(`request ${r.requestId} has two approval records`);
+    }
+  }
   for (const c of run.adapterCalls) {
     if (c.decisionAtCall !== "ALLOW") out.push(`adapter called without a written ALLOW decision (was ${String(c.decisionAtCall)})`);
     for (const t of ["tool.request", "policy.decision", "execution.started"]) {
@@ -271,7 +335,6 @@ export function checkInvariant(run: ProofRun): string[] {
   }
   return out;
 }
-
 // ---------------------------------------------------------------------------------------------
 // seeded generator
 // ---------------------------------------------------------------------------------------------
@@ -321,6 +384,8 @@ const EXTRA_KEYS: readonly string[] = [
   "tenantId", "agentId", "sessionId", "ticketId", "delegatedIdentity", "capabilities", "policyVersion", "grant", "decision",
   "__proto__", "constructor", "prototype", "toString", "hasOwnProperty", "$session", "approvalId", "\u0000", "k".repeat(300),
 ];
+/** A fresh copy: the pool objects are shared, and a mutation that nests one inside itself would make a circular case. */
+const weird = (rng: Rng): unknown => structuredClone(rng.pick(WEIRD_VALUES));
 const TOP_KEYS = ["requestId", "sessionToken", "toolId", "operation", "arguments", "presentedDefinitionHash"] as const;
 
 function setOwn(o: Record<string, unknown>, k: string, v: unknown): void {
@@ -369,14 +434,14 @@ export function generateCase(rng: Rng, label: string): ProofCase {
         break;
       case 2: {
         const args = req.arguments;
-        if (typeof args === "object" && args !== null && !Array.isArray(args)) setOwn(args as Record<string, unknown>, rng.pick(EXTRA_KEYS), rng.pick(WEIRD_VALUES));
+        if (typeof args === "object" && args !== null && !Array.isArray(args)) setOwn(args as Record<string, unknown>, rng.pick(EXTRA_KEYS), weird(rng));
         break;
       }
       case 3:
-        setOwn(req, rng.pick(EXTRA_KEYS), rng.pick(WEIRD_VALUES));
+        setOwn(req, rng.pick(EXTRA_KEYS), weird(rng));
         break;
       case 4:
-        req[rng.pick(TOP_KEYS)] = rng.pick(WEIRD_VALUES);
+        req[rng.pick(TOP_KEYS)] = weird(rng);
         break;
       case 5:
         delete req[rng.pick(TOP_KEYS)];
@@ -390,7 +455,7 @@ export function generateCase(rng: Rng, label: string): ProofCase {
       case 8: {
         const args = typeof req.arguments === "object" && req.arguments !== null && !Array.isArray(req.arguments) ? (req.arguments as Record<string, unknown>) : {};
         const keys = Object.keys(args);
-        if (keys.length > 0) args[rng.pick(keys)] = rng.chance(0.5) ? rng.pick(ID_POOL) : rng.pick(WEIRD_VALUES);
+        if (keys.length > 0) args[rng.pick(keys)] = rng.chance(0.5) ? rng.pick(ID_POOL) : weird(rng);
         break;
       }
       case 9:
@@ -401,7 +466,10 @@ export function generateCase(rng: Rng, label: string): ProofCase {
         break;
     }
   }
-  return { id: label, request: req, faults: generateFaults(rng) };
+  const faults = generateFaults(rng);
+  if (!rng.chance(0.3)) return { id: label, request: req, faults };
+  const replay = { copies: 2 + rng.int(4), concurrent: rng.chance(0.5), crossSession: rng.chance(0.5) };
+  return { id: label, request: req, faults, replay };
 }
 
 export function generateFaults(rng: Rng): FaultSpec {
@@ -409,7 +477,7 @@ export function generateFaults(rng: Rng): FaultSpec {
   if (rng.chance(0.55)) return f;
   const n = 1 + rng.int(2);
   for (let i = 0; i < n; i += 1) {
-    switch (rng.int(9)) {
+    switch (rng.int(10)) {
       case 0:
         f.audit = { from: rng.int(6), mode: rng.pick(["reject", "throw", "hang"] as const), only: rng.chance(0.5) };
         break;
@@ -434,8 +502,11 @@ export function generateFaults(rng: Rng): FaultSpec {
       case 7:
         f.clock = "throw";
         break;
-      default:
+      case 8:
         f.ids = rng.pick(["throw", "junk"] as const);
+        break;
+      default:
+        f.tenantConfig = "empty";
         break;
     }
   }

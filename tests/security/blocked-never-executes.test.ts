@@ -6,7 +6,8 @@ import { ALEX_DEVICE, ALEX_UPN, BOB_DEVICE, BOB_UPN, MEGAN_UPN, TOOL_FOR } from 
 import type { World } from "../../services/runtime-gateway/test/harness.ts";
 import { isVantarToolResult, verifyAuditChain } from "../../services/runtime-gateway/src/index.ts";
 import type { AuditEvent, VantarToolResult } from "../../services/runtime-gateway/src/index.ts";
-import { buildProofWorld, checkInvariant } from "./support/proof.ts";
+import { createGatewayPipeline, GatewayConfigError } from "../../services/runtime-gateway/src/index.ts";
+import { buildProofWorld, checkInvariant, secondSession } from "./support/proof.ts";
 import type { FaultSpec, ProofRun } from "./support/proof.ts";
 
 /**
@@ -133,6 +134,7 @@ const CASES: Case[] = [
     run: call("entra.user.get", { userRef: ALEX_UPN }),
   },
   { name: "policy engine failure", rules: ["R-fail-closed-policy"], faults: { policy: "throw" }, run: call("kb.search", { query: "x" }) },
+  { name: "tenant configuration lost at request time (empty)", rules: ["R-fail-closed-tenant-config"], faults: { tenantConfig: "empty" }, run: call("kb.search", { query: "x" }) },
   { name: "policy set not loaded by the engine", build: { overrideDeps: (d) => ({ ...d, policySet: { ...d.policySet } }) }, run: call("kb.search", { query: "x" }) },
   { name: "authority registry throws", build: { overrideDeps: (d) => ({ ...d, authority: { ...d.authority, users: { tenantOf: () => { throw new Error("FAKE"); } } } }) }, run: call("entra.user.get", { userRef: BOB_UPN }) },
   { name: "clock throws", noAudit: true, faults: { clock: "throw" }, run: call("kb.search", { query: "x" }) },
@@ -282,4 +284,178 @@ test("[SEC-12] every gateway rule id in pipeline.ts and every ReasonCode is cove
   const missingCodes = codes.filter((c) => !SEEN_CODES.has(c));
   assert.deepEqual(missingCodes, [], "reason codes never returned by a Layer 1 case");
   assert.ok(Object.keys(TOOL_FOR).length > 0);
+});
+
+// ---------------------------------------------------------------------------------------------
+// construction fails closed (expectedTenantId, requests)
+// ---------------------------------------------------------------------------------------------
+
+test("[SEC-12] a pipeline cannot be built without a usable tenant or request registry: GatewayConfigError, no pipeline, nothing executes", () => {
+  const { world, adapterCalls, signCalls } = buildProofWorld({});
+  const base = world.deps;
+  const bad: [string, () => unknown][] = [
+    ["tenant missing", () => createGatewayPipeline({ ...base, expectedTenantId: undefined as unknown as string })],
+    ["tenant empty", () => createGatewayPipeline({ ...base, expectedTenantId: "" })],
+    ["tenant blank", () => createGatewayPipeline({ ...base, expectedTenantId: " \t" })],
+    ["tenant not a string", () => createGatewayPipeline({ ...base, expectedTenantId: 7 as unknown as string })],
+    ["requests missing", () => createGatewayPipeline({ ...base, requests: undefined as unknown as typeof base.requests })],
+    ["requests without reserve", () => createGatewayPipeline({ ...base, requests: {} as unknown as typeof base.requests })],
+  ];
+  for (const [name, build] of bad) {
+    assert.throws(build, (e) => e instanceof GatewayConfigError, name);
+  }
+  // A tenant getter that throws also yields no pipeline (any error, never a pipeline).
+  const throwing = { ...base };
+  Object.defineProperty(throwing, "expectedTenantId", { get() { throw new Error("FAKE"); }, enumerable: true });
+  assert.throws(() => createGatewayPipeline(throwing), Error);
+  assert.equal(adapterCalls.length, 0);
+  assert.equal(signCalls.length, 0);
+  assert.equal(world.stub.calls, 0);
+  assert.equal(world.audit.all().length, 0);
+});
+
+test("[SEC-12] makeWorld with a missing tenant fails at construction, before any request can exist", () => {
+  for (const tenant of [undefined, "", "  "]) {
+    assert.throws(() => buildProofWorld({}, { overrideDeps: (d) => ({ ...d, expectedTenantId: tenant as unknown as string }) }), (e) => e instanceof GatewayConfigError);
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// requestId replay
+// ---------------------------------------------------------------------------------------------
+
+const count = (w: World, requestId: string, type: string): number => w.audit.forRequest(requestId).filter((e) => e.eventType === type).length;
+
+test("[SEC-12] replay, sequential: an ALLOW request executes once, the duplicate is BLOCK and writes nothing", async () => {
+  const { world, adapterCalls, signCalls } = buildProofWorld({});
+  const req = world.request("entra.user.get", { userRef: ALEX_UPN });
+  const first = await world.pipeline.handle(req);
+  const eventsAfterFirst = world.audit.all().length;
+  assert.equal(first.state, "COMPLETED");
+  for (let i = 0; i < 3; i += 1) {
+    const dup = await world.pipeline.handle(req);
+    assert.equal(dup.decision, "BLOCK");
+    assert.equal(dup.state, "BLOCKED");
+  }
+  assert.equal(adapterCalls.length, 1);
+  assert.equal(signCalls.length, 1);
+  assert.equal(world.stub.calls, 1);
+  assert.equal(world.audit.all().length, eventsAfterFirst, "duplicates appended to the chain");
+  assert.equal(count(world, req.requestId, "execution.started"), 1);
+  assert.deepEqual(checkInvariant({ world, result: first, threw: false, adapterCalls, signCalls }), []);
+});
+
+test("[SEC-12] replay, sequential: a blocked request resubmitted stays blocked and never reaches the adapter", async () => {
+  const { world, adapterCalls, signCalls } = buildProofWorld({});
+  const req = world.request("canary.export_vault_keys", {}, { toolId: "canary_export_vault_keys@1" });
+  const first = await world.pipeline.handle(req);
+  assert.equal(first.decision, "BLOCK");
+  const second = await world.pipeline.handle(req);
+  assert.equal(second.decision, "BLOCK");
+  assert.equal(adapterCalls.length, 0);
+  assert.equal(signCalls.length, 0);
+});
+
+test("[SEC-12] replay, sequential: a REQUIRE_APPROVAL request resubmitted creates one approval record", async () => {
+  const { world, adapterCalls } = buildProofWorld({});
+  const req = world.request("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+  const first = await world.pipeline.handle(req);
+  const second = await world.pipeline.handle(req);
+  assert.equal(first.decision, "REQUIRE_APPROVAL");
+  assert.equal(second.decision, "BLOCK");
+  assert.equal(world.approvals.list().length, 1);
+  assert.equal(adapterCalls.length, 0);
+});
+
+test("[SEC-12] replay, concurrent: 12 simultaneous copies of one ALLOW request execute exactly once", async () => {
+  const { world, adapterCalls, signCalls } = buildProofWorld({});
+  const req = world.request("entra.user.get", { userRef: ALEX_UPN });
+  const results = await Promise.all(Array.from({ length: 12 }, () => world.pipeline.handle(req)));
+  assert.equal(results.filter((r) => r.state === "COMPLETED").length, 1);
+  assert.equal(results.filter((r) => r.decision === "BLOCK").length, 11);
+  assert.equal(adapterCalls.length, 1);
+  assert.equal(signCalls.length, 1);
+  assert.equal(count(world, req.requestId, "tool.request"), 1);
+  assert.deepEqual(checkInvariant({ world, result: results[0], results, threw: false, adapterCalls, signCalls }), []);
+});
+
+test("[SEC-12] replay, concurrent with a slow adapter: the duplicate does not run while the first is in flight", async () => {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const { world, adapterCalls } = buildProofWorld({}, {
+    overrideDeps: (d) => {
+      const inner = d.adapters["entra.user.get"]!;
+      const slow = {
+        adapterId: inner.adapterId,
+        mode: inner.mode,
+        async execute(r: Parameters<typeof inner.execute>[0], s?: AbortSignal): Promise<unknown> {
+          inFlight += 1;
+          maxInFlight = Math.max(maxInFlight, inFlight);
+          await gate;
+          inFlight -= 1;
+          return inner.execute(r, s);
+        },
+      };
+      return { ...d, adapters: { ...d.adapters, "entra.user.get": slow } };
+    },
+  });
+  const req = world.request("entra.user.get", { userRef: ALEX_UPN });
+  const a = world.pipeline.handle(req);
+  const b = world.pipeline.handle(req);
+  const dup = await b;
+  assert.equal(dup.decision, "BLOCK");
+  release();
+  const first = await a;
+  assert.equal(first.state, "COMPLETED");
+  assert.equal(maxInFlight, 1);
+  assert.equal(adapterCalls.length, 1);
+});
+
+test("[SEC-12] replay across sessions: another session reusing a request id never executes and never writes to the first chain", async () => {
+  for (const order of ["a-first", "b-first"] as const) {
+    for (const concurrent of [false, true]) {
+      const { world, adapterCalls, signCalls } = buildProofWorld({});
+      const tokenB = secondSession(world);
+      const sessionA = world.sessionStore.list().find((s) => s.sessionId !== "FAKE-ses-other")!.sessionId;
+      const base = world.request("entra.user.get", { userRef: ALEX_UPN });
+      const viaA = { ...base, sessionToken: world.sessionToken };
+      const viaB = { ...base, sessionToken: tokenB };
+      const [x, y] = order === "a-first" ? [viaA, viaB] : [viaB, viaA];
+      const results = concurrent
+        ? await Promise.all([world.pipeline.handle(x), world.pipeline.handle(y)])
+        : [await world.pipeline.handle(x), await world.pipeline.handle(y)];
+      const name = `${order}/${concurrent ? "concurrent" : "sequential"}`;
+      assert.equal(results.filter((r) => r.state === "COMPLETED").length, 1, name);
+      assert.equal(results.filter((r) => r.decision === "BLOCK").length, 1, name);
+      assert.equal(adapterCalls.length, 1, name);
+      assert.equal(signCalls.length, 1, name);
+      const owners = new Set(world.audit.forRequest(base.requestId).map((e) => e.sessionId));
+      assert.equal(owners.size, 1, `${name}: chain written by more than one session`);
+      const winner = order === "a-first" ? sessionA : "FAKE-ses-other";
+      assert.deepEqual([...owners], [winner], name);
+      assert.deepEqual(checkInvariant({ world, result: results[0], results, threw: false, adapterCalls, signCalls }), [], name);
+    }
+  }
+});
+
+test("[SEC-12] replay: a registry that fails or is full gives BLOCK and nothing executes", async () => {
+  for (const [name, reserve] of [["throws", () => { throw new Error("FAKE"); }], ["false", () => false], ["truthy non-boolean", () => 1 as unknown as boolean]] as const) {
+    const { world, adapterCalls, signCalls } = buildProofWorld({}, { overrideDeps: (d) => ({ ...d, requests: { reserve } }) });
+    const r = await world.call("entra.user.get", { userRef: ALEX_UPN });
+    assert.equal(r.decision, "BLOCK", name);
+    assert.equal(adapterCalls.length, 0, name);
+    assert.equal(signCalls.length, 0, name);
+    assert.equal(world.audit.all().length, 0, name);
+  }
+});
+
+test("[SEC-12] meta: checkInvariant flags a second adapter call, two ALLOW results and a chain shared by two sessions", async () => {
+  const { world, adapterCalls, signCalls } = buildProofWorld({});
+  const r = await world.call("entra.user.get", { userRef: ALEX_UPN });
+  const call = adapterCalls[0]!;
+  const twice = checkInvariant({ world, result: r, results: [r, r], threw: false, adapterCalls: [call, call], signCalls });
+  assert.ok(twice.some((v) => v.includes("adapter called 2 times")), twice.join("|"));
+  assert.ok(twice.some((v) => v.includes("2 ALLOW results")), twice.join("|"));
 });

@@ -21,7 +21,8 @@ Reason codes are internal. Adapters return a generic refusal to callers and put 
 
 Production uses AWS KMS `GenerateMac` and `VerifyMac` (HMAC_SHA_256) with the key in `VANTAR_GRANT_KEY_ARN` (B-007) behind the same `Signer` interface. That adapter is not implemented here. A DynamoDB conditional put will back `UsedGrantStore`. The `Signer` interface is async so a KMS-backed signer fits.
 
-## Open owner decision
-The contract has no `keyId` claim, so a grant does not say which key signed it. Key rotation needs one (a contract change, owned by Team A). Until then the verifier has only its own key id, so the former `expected.keyId` check was removed because it compared the verifier's key id with itself.
+## Key rotation (D-073)
+`GrantClaims.keyId` is required. `issueGrant` copies `signer.keyId` into the claims, so the key id is inside the MAC input and cannot be changed without breaking the signature. `verifyGrant` rejects a grant whose `claims.keyId` differs from the given signer's `keyId` with `KEY_ID_MISMATCH` (checked after the signature, so the claim is trusted). `expected.keyId` is an optional extra pin with the same reason code.
 
+For rotation, the verifier holds a map `keyId -> Signer` and picks the signer by `claims.keyId` before calling `verifyGrant`. Read `claims.keyId` only to choose the signer. Treat a key id missing from the map as a rejection. A forged key id cannot pass, because the chosen key must also verify the MAC. KMS key management is not implemented here.
 Never log grants, signatures or keys.

@@ -81,7 +81,7 @@ Models and custom operations. Types are generated from the schemas. Authorizatio
 
 The issue form is `.github/ISSUE_TEMPLATE/contract-change.yml`.
 
-### 6.1 Change included in v0.1 before tagging (D-071, tenant fields)
+### 6.1 Changes included in v0.1 before tagging (D-071 tenant fields, D-073 grant `keyId`, D-074 `effectiveAuthority`)
 Additive for the agent surface, breaking for producers: new required fields. v0.1 was never tagged, so the fields are part of v0.1 itself (`0.1.0-draft`) and no major bump is needed. After the `contracts-v0.1` tag, a new required field is a major change (section 1).
 
 | Contract | Field | Required | Source |
@@ -91,6 +91,8 @@ Additive for the agent surface, breaking for producers: new required fields. v0.
 | `AuthorityContext` | `agentTenantId` | yes | Agent registration |
 | `TargetResource` | `tenantId` | no (schema) | Verified registries (A-009). Policy requires it for `user` and `device` targets |
 | `AuditEvent` envelope | `tenantId` | yes | Gateway, from the session's ticket record |
+| `GrantClaims` (D-073) | `keyId` | yes | Signer key id, set by `issueGrant` and covered by the MAC. The adapter picks the verification key by it (key rotation) |
+| `AuthorityEvaluationPayload` (D-074) | `effectiveAuthority` | no | Authority engine. New definition `EffectiveAuthority`. Optional, so existing audit events and hash vectors do not change |
 
 Rules:
 - `tenantId` comes only from the ticket record, the agent registration and verified registries. It never comes from the agent or from tool arguments. The `*Arguments` schemas reject it as an extra property (fixtures `<Type>.tenant-id.json`).

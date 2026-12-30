@@ -1,4 +1,5 @@
 {
+  "keyId": "FAKE-test-key-1",
   "grantId": "grt-0001",
   "expiresAt": "2025-06-01T09:10:30Z",
   "paramsDigest": "abc",

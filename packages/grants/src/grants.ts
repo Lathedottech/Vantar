@@ -39,7 +39,7 @@ const BASE64URL = /^[A-Za-z0-9_-]{1,4096}$/;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 const CLAIM_KEYS = [
-  "grantId", "requestId", "operation", "target", "paramsDigest",
+  "keyId", "grantId", "requestId", "operation", "target", "paramsDigest",
   "approvalId", "policyVersion", "issuedAt", "expiresAt", "nonce",
 ];
 const REQUIRED_CLAIM_KEYS = CLAIM_KEYS.filter((k) => k !== "approvalId");
@@ -82,7 +82,7 @@ export function formatTimestamp(ms: number): string {
 export function isGrantClaims(v: unknown): v is GrantClaims {
   if (!isRecord(v) || !onlyKeys(v, CLAIM_KEYS, REQUIRED_CLAIM_KEYS)) return false;
   return (
-    isId(v["grantId"]) &&
+    isId(v["keyId"]) &&
     isId(v["requestId"]) &&
     typeof v["operation"] === "string" &&
     OPERATIONS.has(v["operation"]) &&
@@ -133,6 +133,7 @@ export async function issueGrant(
   }
   const now = clock.now();
   const claims: GrantClaims = {
+    keyId: signer.keyId,
     grantId: `grt-${randomUUID()}`,
     requestId: input.requestId,
     operation: input.operation,
@@ -155,7 +156,7 @@ function reject(reason: RejectReason): VerifyResult {
 
 /**
  * Verifies a grant for one call. Never throws; every error path rejects.
- * Order: expectation, shape, signature, then lifetime, time window, binding, approval, and last the single-use mark.
+ * Order: expectation, shape, signature, key id, then lifetime, time window, binding, approval, and last the single-use mark.
  * No claim is used for a decision before the signature has verified.
  */
 export async function verifyGrant(
@@ -173,6 +174,8 @@ export async function verifyGrant(
     if ((await signer.verify(claimBytes(grant.claims), macBytes)) !== true) return reject("BAD_SIGNATURE");
 
     const c = grant.claims;
+    if (c.keyId !== signer.keyId) return reject("KEY_ID_MISMATCH");
+    if (expected.keyId !== undefined && c.keyId !== expected.keyId) return reject("KEY_ID_MISMATCH");
     const now = clock.now();
     const issuedAt = parseTimestamp(c.issuedAt);
     const expiresAt = parseTimestamp(c.expiresAt);

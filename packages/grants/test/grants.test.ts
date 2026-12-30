@@ -332,6 +332,7 @@ test("signature is checked before claims are trusted", async () => {
 });
 
 const tampers: Array<[string, (c: Record<string, unknown>) => void]> = [
+  ["keyId", (c) => { c["keyId"] = "FAKE-key-b"; }],
   ["grantId", (c) => { c["grantId"] = "grt-FAKE-other"; }],
   ["requestId", (c) => { c["requestId"] = "req-FAKE-other"; }],
   ["operation", (c) => { c["operation"] = "intune.device.get"; }],
@@ -409,6 +410,7 @@ test("repo fixtures: valid Grant shape accepted, invalid rejected", async () => 
   assert.ok(!isGrant(read("invalid/Grant.missing-signature.json")));
   assert.ok(!isGrantClaims(read("invalid/GrantClaims.bad-digest.json")));
   assert.ok(!isGrantClaims(read("invalid/GrantClaims.extra-property.json")));
+  assert.ok(!isGrantClaims(read("invalid/GrantClaims.missing-keyId.json")));
   // The fixture signature is a placeholder and must not verify with the test key.
   const s = await setup();
   const r = await verifyGrant(read("valid/Grant.wipe.json"), expected, signer, { now: () => Date.UTC(2025, 5, 1, 9, 10, 5) }, s.store);
@@ -509,4 +511,51 @@ test("clock leeway is 2 seconds on both edges", async () => {
 test("ttl of exactly 300 s is accepted", async () => {
   const s = await setup(300);
   assert.equal((await verifyGrant(s.grant, expected, signer, s.clock, s.store)).ok, true);
+});
+
+test("issueGrant puts signer.keyId into the claims and the MAC covers it", async () => {
+  const s = await setup();
+  assert.equal(s.grant.claims.keyId, "FAKE-key-a");
+  const other = hmacTestSigner(KEY, "FAKE-key-b");
+  const g = await issueGrant(input, other, s.clock, 30);
+  assert.equal(g.claims.keyId, "FAKE-key-b");
+});
+
+test("a grant whose keyId differs from the verifier's signer is rejected with KEY_ID_MISMATCH", async () => {
+  const s = await setup();
+  const other = hmacTestSigner(KEY, "FAKE-key-b");
+  // Same key bytes, so the MAC is valid; only the key id differs.
+  const g = await issueGrant(input, other, s.clock, 30);
+  const r = await verifyGrant(g, expected, signer, s.clock, s.store);
+  assert.deepEqual(r, { ok: false, reason: "KEY_ID_MISMATCH" });
+});
+
+test("rotation: verifier picks the signer by claims.keyId before verifying", async () => {
+  const s = await setup();
+  const keys = new Map([
+    ["FAKE-key-a", hmacTestSigner(new Uint8Array(32).fill(7), "FAKE-key-a")],
+    ["FAKE-key-b", hmacTestSigner(new Uint8Array(32).fill(9), "FAKE-key-b")],
+  ]);
+  const g = await issueGrant(input, keys.get("FAKE-key-b")!, s.clock, 30);
+  const picked = keys.get(g.claims.keyId);
+  assert.ok(picked);
+  const r = await verifyGrant(g, expected, picked, s.clock, s.store);
+  assert.equal(r.ok, true);
+});
+
+test("expected.keyId pin rejects a different key id", async () => {
+  const s = await setup();
+  const r = await verifyGrant(s.grant, { ...expected, keyId: "FAKE-key-z" }, signer, s.clock, s.store);
+  assert.deepEqual(r, { ok: false, reason: "KEY_ID_MISMATCH" });
+  const ok = await verifyGrant(s.grant, { ...expected, keyId: "FAKE-key-a" }, signer, s.clock, s.store);
+  assert.equal(ok.ok, true);
+});
+
+test("a grant without keyId is malformed", async () => {
+  const s = await setup();
+  const g = clone(s.grant) as { claims: Record<string, unknown> };
+  delete g.claims["keyId"];
+  assert.ok(!isGrant(g));
+  const r = await verifyGrant(g, expected, signer, s.clock, s.store);
+  assert.deepEqual(r, { ok: false, reason: "MALFORMED_GRANT" });
 });

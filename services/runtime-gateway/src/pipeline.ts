@@ -47,6 +47,14 @@ export interface RuntimeGatewayPipeline extends GatewayPipeline {
   handle(request: unknown): Promise<VantarToolResult>;
 }
 
+/** Thrown by `createGatewayPipeline` when the dependencies would leave a check silently off. */
+export class GatewayConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GatewayConfigError";
+  }
+}
+
 const gatewayReason = (ruleId: string, message: string): PolicyReason => ({ policyId: GATEWAY_POLICY_ID, ruleId, message });
 
 function asciiOnly(s: string): string {
@@ -63,6 +71,19 @@ function auditTarget(t: AuthorityContext["targetResource"]): Record<string, unkn
     out.attributes = attrs;
   }
   return out;
+}
+
+/** Adapter-supplied text as written to the audit trail: printable ASCII, bounded length. */
+function cleanText(s: string, max = 64): string {
+  return asciiOnly(s).slice(0, max);
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
 }
 
 function agentErrorFor(code: string | undefined): AgentErrorCode {
@@ -94,6 +115,11 @@ type CallOutcome =
  * adapter, execution.outcome. BLOCK and REQUIRE_APPROVAL never reach an adapter.
  */
 export function createGatewayPipeline(deps: GatewayDeps): RuntimeGatewayPipeline {
+  const configuredTenant: unknown = deps?.expectedTenantId;
+  if (typeof configuredTenant !== "string" || configuredTenant.trim().length === 0) {
+    throw new GatewayConfigError("expectedTenantId is required");
+  }
+  if (typeof deps.requests?.reserve !== "function") throw new GatewayConfigError("requests (RequestRegistry) is required");
   const auditMs = deps.timeouts?.auditMs ?? DEFAULT_TIMEOUT_MS;
   const grantMs = deps.timeouts?.grantMs ?? DEFAULT_TIMEOUT_MS;
   const approvalMs = deps.timeouts?.approvalMs ?? DEFAULT_TIMEOUT_MS;
@@ -149,6 +175,14 @@ export function createGatewayPipeline(deps: GatewayDeps): RuntimeGatewayPipeline
     } catch {
       return blocked(requestId, decisionId, "SESSION_INVALID");
     }
+    // Reserve the request id before anything is audited or executed. One reservation per request id,
+    // bound to the session. A duplicate, a request id held by another session, a full registry or a
+    // failing registry gives BLOCK and writes nothing, so it cannot extend another request's chain.
+    try {
+      if (!isId(record.sessionId) || deps.requests.reserve(record.sessionId, requestId) !== true) return generic;
+    } catch {
+      return generic;
+    }
     let tenantId: string | undefined;
     try {
       tenantId = deps.ticketTenant(record);
@@ -179,8 +213,9 @@ export function createGatewayPipeline(deps: GatewayDeps): RuntimeGatewayPipeline
 
     async function write(d: AuditEventDraft): Promise<boolean> {
       try {
-        await withTimeout(() => deps.audit.append(d), auditMs);
-        return true;
+        const written = await withTimeout((signal) => deps.audit.append(d, signal), auditMs);
+        // A sink that resolves with anything but the event just written has not written it.
+        return isPlainObject(written) && written.requestId === d.requestId && written.eventType === d.eventType;
       } catch {
         return false;
       }
@@ -287,13 +322,11 @@ export function createGatewayPipeline(deps: GatewayDeps): RuntimeGatewayPipeline
     // 5. Policy decision (A-016).
     let detail: EvaluationDetail;
     try {
-      detail = evaluateDetailed(
-        deps.policySet,
-        context,
-        facts,
-        deps.clock,
-        deps.expectedTenantId === undefined ? undefined : { expectedTenantId: deps.expectedTenantId },
-      );
+      const expectedTenantId = deps.expectedTenantId;
+      if (typeof expectedTenantId !== "string" || expectedTenantId.trim().length === 0) {
+        return blockWithAudit("R-fail-closed-tenant-config", "The expected tenant is not configured.", [toolRequest, ...authorityEvaluation("NONE")]);
+      }
+      detail = evaluateDetailed(deps.policySet, context, facts, deps.clock, { expectedTenantId });
     } catch {
       return blockWithAudit("R-fail-closed-policy", "The policy engine failed.", [toolRequest, ...authorityEvaluation("NONE")]);
     }
@@ -379,10 +412,24 @@ export function createGatewayPipeline(deps: GatewayDeps): RuntimeGatewayPipeline
         version: 1,
       };
       if (!(await write(draft("APPROVAL", "approval.requested", system, { approvalId, outcome: "REQUESTED", bindingDigest })))) return generic;
+      let created = false;
       try {
-        const created = await withTimeout(() => deps.approvals.create(approval), approvalMs);
-        if (created.ok !== true) return generic;
+        const result = await withTimeout((signal) => deps.approvals.create(approval, signal), approvalMs);
+        created = result.ok === true;
       } catch {
+        created = false;
+      }
+      if (!created) {
+        // approval.requested is already on the trail but no approval exists. The contract has no "creation failed"
+        // outcome, so approval.resolved with REJECTED (SYSTEM actor, no approver) marks it. See README, Contract gaps.
+        const marker = await write(draft("APPROVAL", "approval.resolved", system, { approvalId, outcome: "REJECTED", bindingDigest }));
+        if (!marker) {
+          try {
+            deps.onAlarm?.("AUDIT_GAP", requestId);
+          } catch {
+            // An alarm hook must not change the result.
+          }
+        }
         return generic;
       }
       return { requestId, decisionId, decision: "REQUIRE_APPROVAL", state: "PENDING_APPROVAL", approvalId, retryAfterSeconds: pendingRetry };
@@ -393,6 +440,16 @@ export function createGatewayPipeline(deps: GatewayDeps): RuntimeGatewayPipeline
       const failed = (errorCode: AgentErrorCode): VantarToolResult => ({ requestId, decisionId, decision: "ALLOW", state: "FAILED", errorCode });
       if (adapter === undefined || context.targetResource.type === "ticket" || context.targetResource.type === "approval") return generic;
       const target = { type: context.targetResource.type, id: context.targetResource.id };
+
+      // The adapter gets its own deep, frozen copy of the arguments. It cannot change what the digest covered,
+      // and a change of the caller's object after the digest was taken is detected here.
+      let params: Record<string, unknown>;
+      try {
+        params = deepFreeze(structuredClone(req.arguments));
+        if (paramsDigest(params) !== argsDigest) return generic;
+      } catch {
+        return generic;
+      }
 
       // 7a. Grant (A-018), bound to this request, operation, target, arguments and policy version.
       let grant: Grant;
@@ -420,14 +477,19 @@ export function createGatewayPipeline(deps: GatewayDeps): RuntimeGatewayPipeline
         requestId,
         operation,
         target,
-        params: req.arguments,
+        params,
         grant,
         context: { agentId: who.agentId, sessionId: who.sessionId, taskId: who.taskId, policyVersion },
       };
       const outcome = await callAdapter(adapter, adapterRequest);
 
       // 7d. execution.outcome. The action may already have happened, so the write is retried and an alarm is raised.
-      const outcomeDraft = draft("EXECUTION_OUTCOME", "execution.outcome", { type: "ADAPTER", id: adapter.adapterId }, outcomePayload(outcome, adapter));
+      // The event id is fixed before the first attempt, so a retry (or a late success of a timed-out attempt) is the same event.
+      const outcomeEventId = safeId("evo", "");
+      const outcomeDraft: AuditEventDraft = {
+        ...draft("EXECUTION_OUTCOME", "execution.outcome", { type: "ADAPTER", id: adapter.adapterId }, outcomePayload(outcome, adapter)),
+        ...(outcomeEventId === "" ? {} : { eventId: outcomeEventId }),
+      };
       let recorded = false;
       for (let attempt = 0; attempt < OUTCOME_WRITE_ATTEMPTS && !recorded; attempt += 1) recorded = await write(outcomeDraft);
       if (!recorded) {
@@ -481,7 +543,7 @@ export function createGatewayPipeline(deps: GatewayDeps): RuntimeGatewayPipeline
 
     async function callAdapter(adapter: ExecutionAdapter, request: AdapterRequest): Promise<CallOutcome> {
       try {
-        const raw = await withTimeout(() => adapter.execute(request), adapterMs);
+        const raw = await withTimeout((signal) => adapter.execute(request, signal), adapterMs);
         return isAdapterResponse(raw) && raw.requestId === requestId ? { kind: "response", response: raw } : { kind: "invalid" };
       } catch (err) {
         return err instanceof TimeoutError ? { kind: "timeout" } : { kind: "threw" };
@@ -496,8 +558,17 @@ export function createGatewayPipeline(deps: GatewayDeps): RuntimeGatewayPipeline
         return {
           status: r.status,
           mode: r.mode,
-          ...(r.errorCode === undefined ? {} : { errorCode: r.errorCode }),
-          ...(r.upstream === undefined ? {} : { upstream: r.upstream }),
+          ...(r.errorCode === undefined ? {} : { errorCode: cleanText(r.errorCode) }),
+          ...(r.upstream === undefined
+            ? {}
+            : {
+                upstream: {
+                  service: "graph",
+                  httpStatus: r.upstream.httpStatus,
+                  ...(r.upstream.requestId === undefined ? {} : { requestId: cleanText(r.upstream.requestId) }),
+                  ...(r.upstream.clientRequestId === undefined ? {} : { clientRequestId: cleanText(r.upstream.clientRequestId) }),
+                },
+              }),
         };
       }
       case "timeout":

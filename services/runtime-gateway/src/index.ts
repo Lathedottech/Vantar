@@ -1,8 +1,9 @@
 export * from "./types.ts";
-export { createGatewayPipeline, GATEWAY_POLICY_ID, GATEWAY_ACTOR_ID } from "./pipeline.ts";
+export { createGatewayPipeline, GatewayConfigError, GATEWAY_POLICY_ID, GATEWAY_ACTOR_ID } from "./pipeline.ts";
 export type { RuntimeGatewayPipeline } from "./pipeline.ts";
 export { createInMemoryAuditSink, computeEventHash, verifyAuditChain } from "./audit-memory.ts";
 export type { InMemoryAuditSink, ChainCheck } from "./audit-memory.ts";
+export { createInMemoryRequestRegistry, DEFAULT_MAX_REQUEST_IDS } from "./request-registry-memory.ts";
 export { createInMemoryApprovalStore } from "./approval-memory.ts";
 export type { InMemoryApprovalStore } from "./approval-memory.ts";
 export { createCountingStubAdapter, APPROVAL_REQUIRED_OPERATIONS, DEFAULT_STUB_RESULTS } from "./stub-adapters.ts";

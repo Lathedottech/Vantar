@@ -11,7 +11,7 @@ import {
 import type { World, WorldOptions } from "./harness.ts";
 import { validateDefinition } from "./schema-check.ts";
 import {
-  computeEventHash, createGatewayPipeline, isAdapterRequest, verifyAuditChain,
+  GatewayConfigError, computeEventHash, createGatewayPipeline, createInMemoryRequestRegistry, isAdapterRequest, verifyAuditChain,
 } from "../src/index.ts";
 import type {
   AdapterRequest, AuditEvent, AuditSink, ExecutionAdapter, GatewayPipeline, VantarToolResult,
@@ -405,7 +405,9 @@ test("[stage 5] an exception inside the policy stage gives an audited BLOCK", as
   const w = makeWorld({
     override: (d) => {
       const out = { ...d };
-      Object.defineProperty(out, "expectedTenantId", { get() { throw new Error("FAKE"); }, enumerable: true });
+      // The first read (at createGatewayPipeline) is fine, the read at request time throws.
+      let reads = 0;
+      Object.defineProperty(out, "expectedTenantId", { get() { if (reads++ > 0) throw new Error("FAKE"); return TENANT; }, enumerable: true });
       return out;
     },
   });
@@ -783,7 +785,10 @@ test("the pipeline implements the MCP layer's GatewayPipeline interface and neve
   const viaMcp = (await asMcp.handleToolCall(req)) as VantarToolResult;
   assert.equal(viaMcp.state, "COMPLETED");
   assert.equal(viaMcp.requestId, req.requestId);
-  const broken = createGatewayPipeline({} as never);
+  assert.throws(() => createGatewayPipeline({} as never), GatewayConfigError);
+  const brokenDeps = { ...w.deps };
+  const broken = createGatewayPipeline(brokenDeps);
+  Object.assign(brokenDeps, { sessions: undefined, requests: undefined });
   const r = await broken.handle(w.request("kb.search", { query: "x" }));
   assert.equal(r.decision, "BLOCK");
   assert.deepEqual(validateDefinition("VantarToolResult", r), []);
@@ -805,6 +810,261 @@ test("a clock that throws gives BLOCK and no adapter call", async () => {
   const r = await w.call("kb.search", { query: "x" });
   assert.equal(r.decision, "BLOCK");
   assert.equal(w.stub.calls, 0);
+});
+
+// ---------------------------------------------------------------------------------------------
+// request id replay, tenant config, adapter text, timeouts and signals, approval failure, params
+// ---------------------------------------------------------------------------------------------
+
+const ALLOW_ARGS = { userRef: ALEX_UPN };
+
+test("[replay] a sequential double submit of an ALLOW request executes the adapter exactly once", async () => {
+  const w = makeWorld();
+  const req = w.request("entra.user.get", ALLOW_ARGS);
+  const first = await w.pipeline.handle(req);
+  const second = await w.pipeline.handle(structuredClone(req));
+  assert.equal(first.state, "COMPLETED");
+  assert.equal(second.decision, "BLOCK");
+  assert.equal(second.reasonCode, "NOT_PERMITTED");
+  assert.equal(w.stub.calls, 1);
+  assert.equal(w.stub.executed, 1);
+  const events = w.audit.forRequest(req.requestId);
+  assert.equal(events.length, 5, "the duplicate adds nothing to the chain");
+  assert.equal(verifyAuditChain(events).ok, true);
+});
+
+test("[replay] 20 concurrent identical submits execute at most once", async () => {
+  const w = makeWorld();
+  const req = w.request("entra.user.get", ALLOW_ARGS);
+  const results = await Promise.all(Array.from({ length: 20 }, () => w.pipeline.handle(structuredClone(req))));
+  assert.equal(results.filter((r) => r.state === "COMPLETED").length, 1);
+  assert.equal(results.filter((r) => r.decision === "BLOCK").length, 19);
+  assert.ok(w.stub.executed <= 1);
+  assert.equal(w.stub.calls, 1);
+  assert.equal(w.audit.forRequest(req.requestId).length, 5);
+  assert.equal(verifyAuditChain(w.audit.forRequest(req.requestId)).ok, true);
+});
+
+test("[replay] a request id already used by another session is BLOCK and writes nothing into the other chain", async () => {
+  const OTHER_TOKEN = "FAKE-other-session-token";
+  let realToken = "";
+  const w = makeWorld({
+    override: (d) => ({
+      ...d,
+      sessions: {
+        validateSession: (token, ticket) => {
+          const v = d.sessions.validateSession(token === OTHER_TOKEN ? realToken : token, ticket);
+          return v.ok && token === OTHER_TOKEN ? { ...v, session: { ...v.session, sessionId: "FAKE-ses-other" } } : v;
+        },
+      },
+    }),
+  });
+  realToken = w.sessionToken;
+  const req = w.request("entra.user.get", ALLOW_ARGS);
+  assert.equal((await w.pipeline.handle(req)).state, "COMPLETED");
+  const before = w.audit.forRequest(req.requestId);
+  const stolen = await w.pipeline.handle({ ...req, sessionToken: OTHER_TOKEN });
+  assert.equal(stolen.decision, "BLOCK");
+  assert.equal(w.stub.executed, 1);
+  assert.deepEqual(w.audit.forRequest(req.requestId), before);
+  assert.ok(!w.audit.all().some((e) => e.sessionId === "FAKE-ses-other"));
+  // Reverse order: the other session reserves first, the owner is then refused.
+  const req2 = w.request("entra.user.get", ALLOW_ARGS);
+  assert.equal((await w.pipeline.handle({ ...req2, sessionToken: OTHER_TOKEN })).state, "COMPLETED");
+  assert.equal((await w.pipeline.handle(req2)).decision, "BLOCK");
+  assert.equal(w.stub.executed, 2);
+  assert.ok(w.audit.forRequest(req2.requestId).every((e) => e.sessionId === "FAKE-ses-other"));
+});
+
+test("[replay] a full registry fails closed, and a registry that throws or refuses gives BLOCK", async () => {
+  const w = makeWorld({ override: (d) => ({ ...d, requests: createInMemoryRequestRegistry({ maxEntries: 1 }) }) });
+  assert.equal((await w.call("entra.user.get", ALLOW_ARGS)).state, "COMPLETED");
+  const refused = await w.call("entra.user.get", ALLOW_ARGS);
+  assert.equal(refused.decision, "BLOCK");
+  assert.equal(w.stub.calls, 1);
+  for (const reserve of [() => { throw new Error("FAKE registry down"); }, () => false, () => undefined as unknown as boolean]) {
+    const x = makeWorld({ override: (d) => ({ ...d, requests: { reserve } }) });
+    assertBlockedNothingExecuted(x, await x.call("kb.search", { query: "x" }), "NOT_PERMITTED");
+    assert.equal(x.audit.all().length, 0);
+  }
+  const reg = createInMemoryRequestRegistry({ maxEntries: 2 });
+  assert.deepEqual([reg.reserve("s", "a"), reg.reserve("s", "a"), reg.reserve("t", "a"), reg.reserve("s", "b"), reg.reserve("s", "c")], [true, false, false, true, false]);
+});
+
+test("[tenant] expectedTenantId is required: creation throws when it is missing or empty", () => {
+  const w = makeWorld();
+  for (const bad of [undefined, "", "   ", 5]) {
+    assert.throws(() => createGatewayPipeline({ ...w.deps, expectedTenantId: bad as never }), GatewayConfigError);
+  }
+  assert.throws(() => createGatewayPipeline({ ...w.deps, requests: undefined as never }), GatewayConfigError);
+});
+
+test("[tenant] an expectedTenantId that becomes empty at request time is an audited BLOCK", async () => {
+  const w = makeWorld();
+  const mutable = { ...w.deps };
+  const pipeline = createGatewayPipeline(mutable);
+  Object.assign(mutable, { expectedTenantId: "" });
+  const req = w.request("kb.search", { query: "x" });
+  const r = await pipeline.handle(req);
+  assertBlockedNothingExecuted(w, r, "NOT_PERMITTED");
+  assert.deepEqual(ruleIds(decisionEvent(w, req.requestId)), ["R-fail-closed-tenant-config"]);
+});
+
+test("[adapter text] non-ASCII upstream ids from an adapter are sanitized and the outcome event is still written", async () => {
+  const w = makeWorld({
+    adapters: fakeAdapter((r) =>
+      Promise.resolve({
+        requestId: r.requestId, status: "ERROR", executedAt: "2026-12-15T12:00:00Z", mode: "live", errorCode: "UPSTREAM_UNAVAILABLE",
+        upstream: { service: "graph", httpStatus: 503, requestId: "r\u00e9q-\u65e5\u672c", clientRequestId: "cl\u00efent\u0000" },
+      }),
+    ),
+  });
+  const r = await w.call("entra.user.get", ALLOW_ARGS);
+  assert.equal(r.errorCode, "UPSTREAM_UNAVAILABLE");
+  const events = w.audit.forRequest(r.requestId);
+  const outcome = events.at(-1)!;
+  assert.equal(outcome.eventType, "execution.outcome");
+  assert.deepEqual(outcome.payload.upstream, { service: "graph", httpStatus: 503, requestId: "r?q-??", clientRequestId: "cl?ent?" });
+  assert.deepEqual(w.alarms, []);
+  assert.equal(verifyAuditChain(events).ok, true);
+  assertContract(w, [r]);
+});
+
+test("[timeout] the adapter and the audit sink get an AbortSignal, aborted when the adapter times out", async () => {
+  const sinkSignals: (AbortSignal | undefined)[] = [];
+  let adapterSignal: AbortSignal | undefined;
+  const w = makeWorld({
+    wrapAudit: (s) => ({ append: (d, signal) => { sinkSignals.push(signal); return s.append(d, signal); } }),
+    adapters: fakeAdapter((_r, signal) => { adapterSignal = signal; return new Promise(() => {}); }),
+    override: (d) => ({ ...d, timeouts: { ...d.timeouts, adapterMs: 15 } }),
+  });
+  const r = await w.call("entra.user.get", ALLOW_ARGS);
+  assert.equal(r.errorCode, "TIMEOUT_OUTCOME_UNKNOWN");
+  assert.ok(adapterSignal instanceof AbortSignal);
+  assert.equal(adapterSignal.aborted, true);
+  assert.equal(sinkSignals.length, 5);
+  assert.ok(sinkSignals.every((s) => s instanceof AbortSignal && !s.aborted));
+});
+
+test("[timeout] an audit write that completes after its timeout is not success: the request is BLOCK and nothing executes", async () => {
+  let signalSeen: AbortSignal | undefined;
+  const w = makeWorld({
+    wrapAudit: (s) => ({
+      append: (d, signal) => {
+        signalSeen = signal;
+        return new Promise((resolve, reject) => setTimeout(() => { s.append(d).then(resolve, reject); }, 50));
+      },
+    }),
+    override: (d) => ({ ...d, timeouts: { ...d.timeouts, auditMs: 10 } }),
+  });
+  const r = await w.call("entra.user.get", ALLOW_ARGS);
+  assert.equal(r.decision, "BLOCK");
+  assert.equal(w.stub.calls, 0);
+  assert.equal(signalSeen?.aborted, true);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+});
+
+test("[timeout] a sink that resolves with something other than the event is not success", async () => {
+  const w = makeWorld({ wrapAudit: () => ({ append: () => Promise.resolve(undefined as never) }) });
+  assertBlockedNothingExecuted(w, await w.call("entra.user.get", ALLOW_ARGS), "NOT_PERMITTED");
+});
+
+test("[timeout] a retried execution.outcome write is idempotent by event id: one event, no alarm", async () => {
+  let outcomeAttempts = 0;
+  const w = makeWorld({
+    wrapAudit: (s) => ({
+      append: (d, signal) => {
+        if (d.eventType !== "execution.outcome") return s.append(d, signal);
+        outcomeAttempts += 1;
+        // The first attempt times out at the gateway but still lands later.
+        if (outcomeAttempts === 1) return new Promise((resolve, reject) => setTimeout(() => { s.append(d).then(resolve, reject); }, 60));
+        return s.append(d, signal);
+      },
+    }),
+    override: (d) => ({ ...d, timeouts: { ...d.timeouts, auditMs: 20 } }),
+  });
+  const r = await w.call("entra.user.get", ALLOW_ARGS);
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  assert.equal(r.state, "COMPLETED");
+  assert.equal(outcomeAttempts, 2);
+  const events = w.audit.forRequest(r.requestId);
+  assert.equal(events.filter((e) => e.eventType === "execution.outcome").length, 1);
+  assert.equal(new Set(w.audit.all().map((e) => e.eventId)).size, w.audit.all().length);
+  assert.equal(verifyAuditChain(events).ok, true);
+  assert.deepEqual(w.alarms, []);
+});
+
+test("[audit] the in-memory sink returns the stored event for a repeated event id and refuses reuse for another event", async () => {
+  const w = makeWorld();
+  const r = await w.call("entra.user.get", ALLOW_ARGS);
+  const outcome = w.audit.forRequest(r.requestId).at(-1)!;
+  const draft = {
+    eventId: outcome.eventId, eventType: outcome.eventType, category: outcome.category, requestId: outcome.requestId, occurredAt: outcome.occurredAt,
+    agentId: outcome.agentId, sessionId: outcome.sessionId, taskId: outcome.taskId, tenantId: outcome.tenantId, actor: outcome.actor, payload: outcome.payload,
+  };
+  const count = w.audit.all().length;
+  assert.deepEqual(await w.audit.append(draft), outcome);
+  assert.equal(w.audit.all().length, count);
+  await assert.rejects(w.audit.append({ ...draft, requestId: "FAKE-req-else" }));
+  await assert.rejects(w.audit.append({ ...draft, eventId: "FAKE-new-evt", sessionId: "FAKE-ses-other" }), "another session cannot extend the chain");
+  assert.equal(w.audit.all().length, count);
+});
+
+test("[approval] a failed approval creation after approval.requested is marked with approval.resolved REJECTED", async () => {
+  for (const store of [
+    { create: () => Promise.resolve({ ok: false as const, reason: "STORE_ERROR" as const }) },
+    { create: () => Promise.reject(new Error("FAKE db down")) },
+  ]) {
+    const w = makeWorld({ wrapApprovals: () => store });
+    const req = w.request("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+    const r = await w.pipeline.handle(req);
+    assert.equal(r.decision, "BLOCK");
+    const events = w.audit.forRequest(req.requestId);
+    assert.deepEqual(events.slice(-2).map((e) => e.eventType), ["approval.requested", "approval.resolved"]);
+    const [requested, marker] = events.slice(-2) as [AuditEvent, AuditEvent];
+    assert.equal(marker.payload.outcome, "REJECTED");
+    assert.equal(marker.payload.approvalId, requested.payload.approvalId);
+    assert.equal(marker.payload.bindingDigest, requested.payload.bindingDigest);
+    assert.equal(marker.actor.type, "SYSTEM");
+    assert.equal(verifyAuditChain(events).ok, true);
+    for (const e of events) assert.deepEqual(validateDefinition("AuditEvent", e), []);
+    assert.deepEqual(w.alarms, []);
+  }
+  // The marker write itself fails: the gap is alarmed.
+  const w = makeWorld({
+    wrapAudit: (s) => failingSink(s, 4),
+    wrapApprovals: () => ({ create: () => Promise.resolve({ ok: false as const, reason: "STORE_ERROR" as const }) }),
+  });
+  const r = await w.call("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+  assert.equal(r.decision, "BLOCK");
+  assert.deepEqual(w.alarms, [`AUDIT_GAP:${r.requestId}`]);
+});
+
+test("[params] an adapter gets frozen deep copies of the arguments and cannot change what the digest covered", async () => {
+  let seen: AdapterRequest | undefined;
+  let mutationThrew = false;
+  const w = makeWorld({
+    adapters: (stub) => ({
+      "entra.user.get": {
+        adapterId: stub.adapterId,
+        mode: stub.mode,
+        execute: (r) => {
+          seen = r;
+          try { (r.params as Record<string, unknown>).userRef = "FAKE-evil"; } catch { mutationThrew = true; }
+          try { Object.assign(r.params, { extra: 1 }); } catch { mutationThrew = true; }
+          return stub.execute(r);
+        },
+      },
+    }),
+  });
+  const args = { userRef: ALEX_UPN };
+  const r = await w.call("entra.user.get", args);
+  assert.equal(r.state, "COMPLETED");
+  assert.equal(mutationThrew, true);
+  assert.ok(seen !== undefined && seen.params !== args && Object.isFrozen(seen.params));
+  assert.deepEqual(args, { userRef: ALEX_UPN });
+  assert.equal(paramsDigest(seen.params), paramsDigest(args));
+  assert.equal(w.stub.executed, 1, "the grant still verifies against the unchanged params");
 });
 
 export type { WorldOptions };

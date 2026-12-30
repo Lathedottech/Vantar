@@ -10,15 +10,19 @@ export const DEFAULT_TIMEOUT_MS = 5000;
 
 /**
  * Runs `fn` and rejects with TimeoutError after `ms`. Synchronous throws become rejections.
- * A late result of `fn` is ignored. The timer never keeps the process alive.
+ * `fn` gets an AbortSignal that is aborted on timeout. A late result of `fn` is ignored and never reported as success. The timer never keeps the process alive.
  */
-export function withTimeout<T>(fn: () => Promise<T> | T, ms: number): Promise<T> {
+export function withTimeout<T>(fn: (signal: AbortSignal) => Promise<T> | T, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new TimeoutError()), ms);
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      reject(new TimeoutError());
+      controller.abort();
+    }, ms);
     timer.unref();
     let started: Promise<T>;
     try {
-      started = Promise.resolve(fn());
+      started = Promise.resolve(fn(controller.signal));
     } catch (err) {
       clearTimeout(timer);
       reject(err);

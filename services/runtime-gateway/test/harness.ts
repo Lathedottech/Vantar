@@ -27,6 +27,7 @@ import {
   createGatewayPipeline,
   createInMemoryApprovalStore,
   createInMemoryAuditSink,
+  createInMemoryRequestRegistry,
 } from "../src/index.ts";
 import type {
   AuditSink,
@@ -153,6 +154,7 @@ export function makeWorld(options: WorldOptions = {}) {
     },
     policySet: set.policySet,
     expectedTenantId: TENANT,
+    requests: createInMemoryRequestRegistry(),
     audit: options.wrapAudit ? options.wrapAudit(memoryAudit) : memoryAudit,
     approvals: options.wrapApprovals ? options.wrapApprovals(approvals) : approvals,
     adapters: adapterMap,

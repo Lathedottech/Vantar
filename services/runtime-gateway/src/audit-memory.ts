@@ -54,7 +54,8 @@ export interface InMemoryAuditSink extends AuditSink {
  */
 export function createInMemoryAuditSink(deps: { ids: IdGenerator }): InMemoryAuditSink {
   const events: AuditEvent[] = [];
-  const heads = new Map<string, { next: number; hash: string }>();
+  const heads = new Map<string, { next: number; hash: string; sessionId: string }>();
+  const byEventId = new Map<string, AuditEvent>();
   return {
     append(draft: AuditEventDraft): Promise<AuditEvent> {
       try {
@@ -62,8 +63,22 @@ export function createInMemoryAuditSink(deps: { ids: IdGenerator }): InMemoryAud
         for (const k of [draft.requestId, draft.agentId, draft.sessionId, draft.taskId, draft.tenantId, draft.actor?.id]) {
           if (!isId(k)) throw new Error("invalid envelope field");
         }
+        if (draft.eventId !== undefined) {
+          if (!isId(draft.eventId)) throw new Error("invalid event id");
+          const stored = byEventId.get(draft.eventId);
+          if (stored !== undefined) {
+            // Idempotent retry: the same event is returned, nothing is written twice.
+            if (stored.requestId !== draft.requestId || stored.sessionId !== draft.sessionId || stored.eventType !== draft.eventType) {
+              throw new Error("event id reused for a different event");
+            }
+            return Promise.resolve(structuredClone(stored));
+          }
+        }
         const head = heads.get(draft.requestId);
-        const eventId = deps.ids.next("evt");
+        // A chain belongs to one session. Another session must not extend it.
+        if (head !== undefined && head.sessionId !== draft.sessionId) throw new Error("request id belongs to another session");
+        const eventId = draft.eventId ?? deps.ids.next("evt");
+        if (byEventId.has(eventId)) throw new Error("event id in use");
         if (!isId(eventId)) throw new Error("invalid event id");
         const unsealed: Omit<AuditEvent, "eventHash"> = {
           schemaVersion: "1.0",
@@ -84,7 +99,8 @@ export function createInMemoryAuditSink(deps: { ids: IdGenerator }): InMemoryAud
         };
         const event: AuditEvent = { ...unsealed, eventHash: computeEventHash(unsealed) };
         events.push(event);
-        heads.set(draft.requestId, { next: event.sequence + 1, hash: event.eventHash });
+        heads.set(draft.requestId, { next: event.sequence + 1, hash: event.eventHash, sessionId: draft.sessionId });
+        byEventId.set(event.eventId, event);
         return Promise.resolve(structuredClone(event));
       } catch (err) {
         return Promise.reject(err instanceof Error ? err : new Error("audit append failed"));

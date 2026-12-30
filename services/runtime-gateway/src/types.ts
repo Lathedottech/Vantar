@@ -54,6 +54,11 @@ export type AuditEventType =
 
 /** What the gateway supplies. The sink assigns `schemaVersion`, `eventId`, `sequence` and the hash chain. */
 export interface AuditEventDraft {
+  /**
+   * Optional, set by the gateway only for events it may retry (execution.outcome). A sink must treat a
+   * second append with the same eventId as the same event: return the stored one, never write a duplicate.
+   */
+  eventId?: string;
   eventType: AuditEventType;
   category: AuditCategory;
   requestId: string;
@@ -80,7 +85,8 @@ export interface AuditEvent extends AuditEventDraft {
  * otherwise. B-013 supplies the real implementation. A rejection before execution means BLOCK.
  */
 export interface AuditSink {
-  append(draft: AuditEventDraft): Promise<AuditEvent>;
+  /** `signal` is aborted when the gateway stops waiting. A real sink must honor it and be idempotent on `draft.eventId`. */
+  append(draft: AuditEventDraft, signal?: AbortSignal): Promise<AuditEvent>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -108,7 +114,8 @@ export type CreateApprovalResult = { ok: true } | { ok: false; reason: "DUPLICAT
 
 /** Persistence of approvals. B-032 supplies the real one; A-042 owns the transitions after PENDING. */
 export interface ApprovalStore {
-  create(record: PendingApprovalRecord): Promise<CreateApprovalResult>;
+  /** `signal` is aborted when the gateway stops waiting. */
+  create(record: PendingApprovalRecord, signal?: AbortSignal): Promise<CreateApprovalResult>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -161,7 +168,7 @@ export interface ExecutionAdapter {
   /** Declared before the call so `execution.started` can record it. */
   readonly mode: Mode;
   /** The gateway validates the result as an AdapterResponse. Anything else is an unknown outcome. */
-  execute(request: AdapterRequest): Promise<unknown>;
+  execute(request: AdapterRequest, signal?: AbortSignal): Promise<unknown>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -185,6 +192,15 @@ export interface GatewayTimeouts {
   adapterMs?: number;
 }
 
+/**
+ * Replay guard. `reserve` returns true exactly once per requestId. A second call with the same requestId
+ * (same or another session), a full registry or any internal problem returns false. It must be atomic:
+ * concurrent calls for one requestId get one true. The pipeline treats a throw as false.
+ */
+export interface RequestRegistry {
+  reserve(sessionId: string, requestId: string): boolean;
+}
+
 export type AlarmCode = "AUDIT_GAP";
 
 /** Registries the authority builder reads. The gateway adds quarantine, tool facts and policy version. */
@@ -202,8 +218,10 @@ export interface GatewayDeps {
   quarantine: QuarantineStore;
   authority: AuthoritySources;
   policySet: PolicySet;
-  /** Configured tenant, read by the composition root. */
-  expectedTenantId?: string;
+  /** Configured tenant, read by the composition root. Required and non-empty: `createGatewayPipeline` throws otherwise. */
+  expectedTenantId: string;
+  /** Reserves request ids per session before any stage that audits or executes. Required. */
+  requests: RequestRegistry;
   audit: AuditSink;
   approvals: ApprovalStore;
   /** Adapter per operation. An operation without an adapter can never be allowed. */

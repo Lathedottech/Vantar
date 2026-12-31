@@ -38,14 +38,14 @@ Vantar evaluates what an AI agent can actually do at the moment it requests a pr
 
 *Give AI agents the power to work. Without losing control.*
 
-**Status: design phase.** The architecture and engineering plan are documented. Application code is not written yet. See [Current implementation status](#current-implementation-status).
+**Status: in development.** The authority core is built and tested (sessions, Authority Context, policy engine, grants, tool integrity, gateway pipeline, dry-run wipe handler). The Amplify Workspace and landing page are deployed. Real Microsoft calls, the approval backend and the Workspace screens are still in progress. See [Current implementation status](#current-implementation-status).
 
 | | |
 |---|---|
-| Public application | _Placeholder: URL to be added after deployment_ |
+| Public application | https://main.dcgo7jg7xy7mh.amplifyapp.com (landing page and Workspace sign-in; agent flows not wired yet) |
 | Demo video | _Placeholder: URL to be added_ |
 | Article | _Placeholder: URL to be added_ |
-| Architecture image | _Placeholder: image to be added. A diagram is included below._ |
+| Architecture image | [AWS reference architecture](docs/brand/vantar-aws-reference-architecture.jpg) |
 
 ## The problem
 
@@ -101,6 +101,8 @@ All capabilities below are **designed and documented. None is implemented yet.**
 Design references: [authority model](docs/01-architecture/runtime-authority-model.md), [trust boundaries](docs/01-architecture/trust-boundaries.md), [execution lifecycle](docs/01-architecture/execution-lifecycle.md), [architecture decisions](docs/01-architecture/architecture-decisions/).
 
 ## Architecture
+
+![Vantar Runtime Authority: AWS reference architecture](docs/brand/vantar-aws-reference-architecture.jpg)
 
 The runtime flow is shown above. Components, control plane and execution plane: [system architecture](docs/01-architecture/system-architecture.md). AWS design: [AWS reference architecture](docs/02-aws/aws-reference-architecture.md), [services matrix](docs/02-aws/aws-services-matrix.md), [deployment architecture](docs/02-aws/deployment-architecture.md), [IAM security model](docs/02-aws/iam-security-model.md). Microsoft design: [ACME environment architecture](docs/03-microsoft/acme-environment-architecture.md), [permissions matrix](docs/03-microsoft/permissions-matrix.md). Agent design: [OpenClaw architecture](docs/04-agent/openclaw-architecture.md), [MCP integration](docs/04-agent/mcp-integration.md).
 

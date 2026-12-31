@@ -5,6 +5,8 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
 import { auth } from "./auth/resource";
 import { data } from "./data/resource";
+import { defineAdapterSecrets, wireAdapters } from "./adapters/adapter-infrastructure";
+import { adapterEntraRead, adapterIntuneRead, adapterIntuneWipe, adapterKnowledgeBase } from "./functions/adapters/resource";
 import { gateway } from "./functions/gateway/resource";
 import { defineVantarStorage } from "./storage/vantar-storage";
 
@@ -12,6 +14,10 @@ const backend = defineBackend({
   auth,
   data,
   gateway,
+  adapterEntraRead,
+  adapterIntuneRead,
+  adapterIntuneWipe,
+  adapterKnowledgeBase,
 });
 
 // Self sign-up off (B-004 acceptance: unauthenticated users cannot create accounts).
@@ -109,7 +115,21 @@ new CfnOutput(apiStack, "GatewayUrl", {
   description: "Runtime Gateway base URL (B-010 stub)",
 });
 
-// Session and AuditEvent tables and the grant HMAC key (B-007). No role gets access yet:
-// the stub gateway uses none of them. Access is added with the grant functions in
-// amplify/storage/vantar-storage.ts when the A-019 pipeline is hosted.
-defineVantarStorage(backend.createStack("vantar-storage"));
+// Session and AuditEvent tables and the grant HMAC key (B-007). Access is given per role with the grant
+// functions in amplify/storage/vantar-storage.ts: the adapters below (B-011); the gateway's session and
+// signing rights when the A-019 pipeline is hosted.
+const storage = defineVantarStorage(backend.createStack("vantar-storage"));
+
+// Adapter infrastructure (B-011): one Lambda and role per adapter, one empty secret per Microsoft
+// registration, gateway-only invocation. See docs/02-aws/adapter-infrastructure.md.
+wireAdapters({
+  adapters: {
+    "entra-read": backend.adapterEntraRead.resources.lambda,
+    "intune-read": backend.adapterIntuneRead.resources.lambda,
+    "intune-wipe": backend.adapterIntuneWipe.resources.lambda,
+    kb: backend.adapterKnowledgeBase.resources.lambda,
+  },
+  gateway: gatewayFn,
+  secrets: defineAdapterSecrets(backend.createStack("vantar-adapter-secrets")),
+  storage,
+});

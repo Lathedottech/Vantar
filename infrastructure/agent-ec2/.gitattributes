@@ -1,0 +1,2 @@
+# Files here run or are mounted on Linux (squid, sh, compose). CRLF would break host-name matching.
+* text=auto eol=lf

@@ -130,7 +130,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [C-014](team-c-tasks.md#c-014--tool-definitions-and-manifest) | Tool definitions and manifest | P0 | M | **A-003** | IN_PROGRESS |
 | [C-029](team-c-tasks.md#c-029--mcp-server-protocol-surface) | MCP server protocol surface | P0 | L | **A-003**, C-014 | IN_PROGRESS |
 | | **Phase 2: Agent runtime** | | | | |
-| [C-004](team-c-tasks.md#c-004--ec2-host-docker-isolation-and-egress-proxy) | EC2 host, Docker isolation and egress proxy | P0 | L | **B-003**, C-001 | NOT_STARTED |
+| [C-004](team-c-tasks.md#c-004--ec2-host-docker-isolation-and-egress-proxy) | EC2 host, Docker isolation and egress proxy | P0 | L | **B-003**, C-001 | IN_PROGRESS |
 | [C-006](team-c-tasks.md#c-006--vantar-link-sessions-forwarding-and-lifecycle) | vantar-link: sessions, forwarding and lifecycle | P0 | L | **A-013**, **A-003**, C-001 | NOT_STARTED |
 | [C-007](team-c-tasks.md#c-007--openclaw-container-bedrock-and-tool-exposure) | OpenClaw container, Bedrock and tool exposure | P0 | L | C-002, C-004, C-014 | NOT_STARTED |
 | [C-009](team-c-tasks.md#c-009--mcp-client-connection-and-first-mediated-call) | MCP client connection and first mediated call | P0 | M | C-006, C-007, C-029, **A-019**, **B-010** | NOT_STARTED |

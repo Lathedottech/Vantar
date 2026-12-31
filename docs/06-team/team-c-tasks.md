@@ -54,11 +54,13 @@ Progress: D-035 (Claude Haiku 5.5 through the EU inference profile) and D-037 (s
 ### Phase 2: Agent runtime integration
 
 ### C-004 · EC2 host, Docker isolation and egress proxy
-`Phase 2 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **B-003**, C-001 · Replaces: TASK-301, C-005 · Labels: team-c, agent-runtime, aws, security`
+`Phase 2 · P0 · L · MVP_REQUIRED · IN_PROGRESS · Depends: **B-003**, C-001 · Replaces: TASK-301, C-005 · Labels: team-c, agent-runtime, aws, security`
 **Objective and scope:** One EC2 instance with IMDSv2 required and hop limit 1, no inbound rules, SSM access, minimal instance role. Internal Docker network for OpenClaw and `vantar-link`, an egress proxy allowing only the Bedrock host, no Docker socket. `needs-approval`.
 **Deliverables:** `infrastructure/agent-ec2`, compose configuration and the allowlist file.
 - [ ] From the OpenClaw container Microsoft hosts and the metadata service are unreachable. Egress denies are logged.
 - [ ] The instance role has no Secrets Manager, KMS, Lambda or DynamoDB permission. Allowlist changes are flagged for A.
+
+Progress: CDK stack, compose project, egress proxy and allowlists in `infrastructure/agent-ec2/`, with template and static tests and `scripts/verify-isolation.sh` for the deployed check. Not deployed (needs approval). The boxes are ticked after the isolation check passes on the host.
 
 ### C-006 · vantar-link: sessions, forwarding and lifecycle
 `Phase 2 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **A-013**, **A-003**, C-001 · Replaces: TASK-303, TASK-305, C-012 · Labels: team-c, agent-runtime, security`

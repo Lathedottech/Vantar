@@ -1,0 +1,101 @@
+# Agent runtime on the EC2 host (C-004, openclaw-architecture section 3).
+# Three containers. Only egress-proxy has a route out; openclaw and vantar-link sit on an
+# internal network with no default route and reach the internet only through the proxy.
+# No container gets the Docker socket, host networking, privileges or a published port.
+#
+# Run from this directory on the host:  docker compose --env-file /opt/vantar/agent.env up -d
+# Secrets are files in /opt/vantar/secrets (mode 0400), never environment variables.
+
+name: vantar-agent
+
+networks:
+  agent_internal:
+    internal: true
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24
+  egress:
+    driver: bridge
+
+secrets:
+  vantar_agent_token:
+    file: /opt/vantar/secrets/vantar_agent_token
+  openclaw_gateway_token:
+    file: /opt/vantar/secrets/openclaw_gateway_token
+  link_mcp_token:
+    file: /opt/vantar/secrets/link_mcp_token
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+  restart: unless-stopped
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+
+services:
+  egress-proxy:
+    <<: *hardening
+    build: ../egress
+    image: vantar/egress-proxy:local
+    mem_limit: 128m
+    networks:
+      agent_internal:
+        ipv4_address: 172.30.10.2
+      egress: {}
+    volumes:
+      - ../egress/bedrock.allowlist:/etc/squid/allowlist/bedrock.allowlist:ro
+      - ${GATEWAY_ALLOWLIST:-/opt/vantar/gateway.allowlist}:/etc/squid/allowlist/gateway.allowlist:ro
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /var/run/squid:size=1m,uid=31,gid=31
+      - /var/cache/squid:size=16m,uid=31,gid=31
+      - /var/log/squid:size=1m,uid=31,gid=31
+
+  vantar-link:
+    <<: *hardening
+    build: ../../../apps/agent-host
+    image: vantar/vantar-link:local
+    mem_limit: 256m
+    depends_on: [egress-proxy]
+    networks:
+      agent_internal:
+        ipv4_address: 172.30.10.11
+    secrets: [vantar_agent_token, openclaw_gateway_token, link_mcp_token]
+    environment:
+      VANTAR_URL: ${VANTAR_URL:?set VANTAR_URL in agent.env}
+      VANTAR_AGENT_ID: ${VANTAR_AGENT_ID:?set VANTAR_AGENT_ID in agent.env}
+      OPENCLAW_URL: http://openclaw:18789
+      LINK_LISTEN_HOST: 0.0.0.0
+      LINK_LISTEN_PORT: "8790"
+      # Node's fetch uses the proxy only with NODE_USE_ENV_PROXY=1. OpenClaw stays direct.
+      NODE_USE_ENV_PROXY: "1"
+      HTTPS_PROXY: http://egress-proxy:3128
+      HTTP_PROXY: http://egress-proxy:3128
+      NO_PROXY: openclaw
+
+  openclaw:
+    <<: *hardening
+    # Built and pinned in C-007. Unset means compose refuses to start.
+    image: ${OPENCLAW_IMAGE:?set OPENCLAW_IMAGE (built in C-007)}
+    mem_limit: 1536m
+    depends_on: [egress-proxy, vantar-link]
+    networks:
+      agent_internal:
+        ipv4_address: 172.30.10.10
+    secrets: [openclaw_gateway_token, link_mcp_token]
+    # The Bedrock credential option is decided in C-007 (openclaw-architecture section 5).
+    # IMDS is unreachable from here (hop limit 1 and the DOCKER-USER drop rule).
+    environment:
+      NODE_USE_ENV_PROXY: "1"
+      HTTPS_PROXY: http://egress-proxy:3128
+      HTTP_PROXY: http://egress-proxy:3128
+      NO_PROXY: vantar-link,localhost,127.0.0.1
+      AWS_REGION: eu-central-1
+    volumes:
+      - openclaw_state:/home/node/.openclaw
+
+volumes:
+  openclaw_state: {}

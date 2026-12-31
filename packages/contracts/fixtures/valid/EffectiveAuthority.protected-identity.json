@@ -1,0 +1,24 @@
+{
+  "valid": true,
+  "declared": { "agent": ["entra.user.read"], "session": ["ticket.read"] },
+  "effective": [
+    {
+      "operation": "entra.user.get",
+      "resource": { "type": "user", "id": "megan.bowen@acme.onmicrosoft.com" },
+      "basis": "protected-identity"
+    }
+  ],
+  "exceedsTicketScope": true,
+  "touchesProtectedIdentity": true,
+  "destructive": false,
+  "delta": {
+    "declaredNotEffective": ["ticket.read"],
+    "effectiveNotJustified": [
+      {
+        "operation": "entra.user.get",
+        "resource": { "type": "user", "id": "megan.bowen@acme.onmicrosoft.com" },
+        "basis": "protected-identity"
+      }
+    ]
+  }
+}

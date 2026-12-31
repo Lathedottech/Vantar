@@ -5,6 +5,7 @@ import {
   GRANT_MAC_DOMAIN,
   InMemoryUsedGrantStore,
   canonicalJson,
+  createKeyRing,
   hmacTestSigner,
   isGrant,
   isGrantClaims,
@@ -558,4 +559,96 @@ test("a grant without keyId is malformed", async () => {
   assert.ok(!isGrant(g));
   const r = await verifyGrant(g, expected, signer, s.clock, s.store);
   assert.deepEqual(r, { ok: false, reason: "MALFORMED_GRANT" });
+});
+test("a malformed grantId is MALFORMED_GRANT (and isGrantClaims rejects it)", async () => {
+  const { clock, store, grant } = await setup();
+  for (const bad of [123, {}, "", null, "-bad start", "has space", "x".repeat(129)]) {
+    const g = clone(grant);
+    (g["claims"] as Record<string, unknown>)["grantId"] = bad;
+    assert.equal(isGrantClaims(g["claims"]), false);
+    assert.deepEqual(await verifyGrant(g, expected, signer, clock, store), { ok: false, reason: "MALFORMED_GRANT" });
+  }
+  const missing = clone(grant);
+  delete (missing["claims"] as Record<string, unknown>)["grantId"];
+  assert.deepEqual(await verifyGrant(missing, expected, signer, clock, store), { ok: false, reason: "MALFORMED_GRANT" });
+});
+
+test("every required claim is validated with its type", async () => {
+  const { grant } = await setup();
+  const bad: Array<[string, unknown]> = [
+    ["keyId", 1], ["grantId", 1], ["requestId", 1], ["operation", "nope"], ["target", "x"],
+    ["paramsDigest", "A".repeat(64)], ["approvalId", ""], ["policyVersion", {}],
+    ["issuedAt", "2025-06-01"], ["expiresAt", 5], ["nonce", "has space"],
+  ];
+  for (const [k, v] of bad) {
+    const c = clone(grant)["claims"] as Record<string, unknown>;
+    c[k] = v;
+    assert.equal(isGrantClaims(c), false, k);
+  }
+});
+
+const KEY_NEW = new Uint8Array(32).fill(9);
+const oldSigner = signer;
+const newSigner = hmacTestSigner(KEY_NEW, "FAKE-key-b");
+
+test("key ring: a grant signed with the old key still verifies after rotation", async () => {
+  const { clock, store, grant } = await setup();
+  const ring = createKeyRing([newSigner, oldSigner]);
+  assert.deepEqual(await verifyGrant(grant, expected, ring, clock, store), { ok: true, claims: grant.claims });
+  const fresh = await issueGrant(input, newSigner, clock, 30);
+  assert.equal((await verifyGrant(fresh, expected, ring, clock, new InMemoryUsedGrantStore())).ok, true);
+});
+
+test("key ring: unknown or malformed keyId is rejected before anything else", async () => {
+  const { clock, grant } = await setup();
+  const ring = createKeyRing([newSigner]);
+  const calls: string[] = [];
+  const spy = { get: (id: string) => (calls.push(id), ring.get(id)) };
+  const store: UsedGrantStore = { markUsed: () => { throw new Error("must not be reached"); } };
+  assert.deepEqual(await verifyGrant(grant, expected, spy, clock, store), { ok: false, reason: "UNKNOWN_KEY_ID" });
+  assert.deepEqual(calls, ["FAKE-key-a"]);
+  // Unknown id wins even when the rest of the grant is garbage.
+  const junk = clone(grant);
+  (junk["claims"] as Record<string, unknown>)["nonce"] = 5;
+  assert.deepEqual(await verifyGrant(junk, expected, ring, clock, store), { ok: false, reason: "UNKNOWN_KEY_ID" });
+  for (const g of [null, "x", {}, { claims: null }, { claims: { keyId: 5 } }]) {
+    assert.deepEqual(await verifyGrant(g, expected, ring, clock, store), { ok: false, reason: "MALFORMED_GRANT" });
+  }
+});
+
+test("key ring cannot be used to downgrade: the chosen key must verify and match claims.keyId", async () => {
+  const { clock, store, grant } = await setup();
+  // Forged keyId pointing at another key: signature fails.
+  const forged = clone(grant);
+  (forged["claims"] as Record<string, unknown>)["keyId"] = "FAKE-key-b";
+  assert.deepEqual(
+    await verifyGrant(forged, expected, createKeyRing([oldSigner, newSigner]), clock, store),
+    { ok: false, reason: "BAD_SIGNATURE" },
+  );
+  // A ring that hands back a signer under a different id: the keyId check still rejects.
+  const lying = { get: () => oldSigner };
+  const asB = await issueGrant(input, newSigner, clock, 30);
+  assert.deepEqual(await verifyGrant(asB, expected, lying, clock, store), { ok: false, reason: "BAD_SIGNATURE" });
+  const sameMac = { get: () => ({ ...oldSigner, keyId: "FAKE-key-other" }) };
+  assert.deepEqual(await verifyGrant(grant, expected, sameMac, clock, store), { ok: false, reason: "KEY_ID_MISMATCH" });
+  // expected.keyId pin still applies with a ring.
+  assert.deepEqual(
+    await verifyGrant(grant, { ...expected, keyId: "FAKE-key-b" }, createKeyRing([oldSigner]), clock, store),
+    { ok: false, reason: "KEY_ID_MISMATCH" },
+  );
+  // Neither or both of signer and ring: rejected.
+  assert.deepEqual(await verifyGrant(grant, expected, {} as never, clock, store), { ok: false, reason: "INTERNAL_ERROR" });
+  assert.deepEqual(
+    await verifyGrant(grant, expected, { ...oldSigner, get: () => oldSigner } as never, clock, store),
+    { ok: false, reason: "INTERNAL_ERROR" },
+  );
+  // A throwing ring fails closed.
+  const boom = { get: () => { throw new Error("x"); } };
+  assert.deepEqual(await verifyGrant(grant, expected, boom, clock, store), { ok: false, reason: "INTERNAL_ERROR" });
+});
+
+test("createKeyRing rejects duplicate key ids and returns undefined for unknown ids", () => {
+  assert.throws(() => createKeyRing([oldSigner, oldSigner]));
+  assert.equal(createKeyRing([oldSigner]).get("FAKE-nope"), undefined);
+  assert.equal(createKeyRing([oldSigner]).get("__proto__"), undefined);
 });

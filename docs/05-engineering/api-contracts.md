@@ -98,6 +98,17 @@ Rules:
 - `tenantId` comes only from the ticket record, the agent registration and verified registries. It never comes from the agent or from tool arguments. The `*Arguments` schemas reject it as an extra property (fixtures `<Type>.tenant-id.json`).
 - Any mismatch between requester tenant, agent tenant and target tenant gives `BLOCK` (A-016, A-025).
 - The audit envelope change alters the canonical JSON. The hash vectors in `packages/contracts/fixtures/hash-vectors.json` are regenerated; `paramsDigest` is unchanged.
+`EffectiveAuthority` shape (D-074), aligned to the evaluator `evaluateEffectiveAuthority` in `services/authority-engine/src/effective-authority.ts`:
+
+- `delta.effectiveNotJustified` is a list of `{ operation, resource: { type, id }, basis }` pairs (same shape as `effective` items). `delta.declaredNotEffective` is a list of capability strings (1 to 64 characters, at most 50).
+- `reason` is optional and present only when `valid` is `false`. It is one of the evaluator's fixed reason strings (for example `unknown operation`, `facts malformed`), never an input value, at most 200 characters. The schema does not enumerate them, so a new evaluator reason needs no contract change. When `valid` is `false`, treat the result as `BLOCK`; the evaluator then sets all three flags to `true` and returns empty `effective` and `delta` lists.
+- `packages/contracts/test/effective-authority-schema.test.ts` validates real evaluator results against the schema, so the two cannot drift silently.
+
+Key lookup for rotation (D-073), in `@vantar/grants`:
+
+- `KeyRing` is `get(keyId): Signer | undefined`; `createKeyRing(signers)` is the in-memory implementation (duplicate ids throw).
+- `verifyGrant` takes either one `Signer` (unchanged) or a `KeyRing`. With a key ring it reads `claims.keyId` from the still unverified grant only to choose the key, rejects an unknown id with `UNKNOWN_KEY_ID` before any other processing (a missing or malformed id is `MALFORMED_GRANT`), verifies the MAC with the chosen key, and then still requires `claims.keyId` to equal the chosen signer's `keyId` (`KEY_ID_MISMATCH`). A forged `keyId` cannot select a key that did not sign the claims, because the MAC must verify. Passing neither or both of `verify` and `get` is rejected as `INTERNAL_ERROR`.
+- `isGrantClaims` validates every required claim, including both `keyId` and `grantId`.
 
 ## 7. Audit event contract
 

@@ -78,6 +78,11 @@ export interface Signer {
   verify(bytes: Uint8Array, mac: Uint8Array): Promise<boolean>;
 }
 
+/** Key lookup by key id, for rotation. `get` returns undefined for an unknown id. */
+export interface KeyRing {
+  get(keyId: string): Signer | undefined;
+}
+
 export interface UsedGrantStore {
   /**
    * Atomically records grantId as used. Resolves true for the first caller, false for every later one.
@@ -91,6 +96,7 @@ export type RejectReason =
   | "INVALID_EXPECTATION"
   | "BAD_SIGNATURE"
   | "KEY_ID_MISMATCH"
+  | "UNKNOWN_KEY_ID"
   | "NOT_YET_VALID"
   | "EXPIRED"
   | "TTL_TOO_LONG"

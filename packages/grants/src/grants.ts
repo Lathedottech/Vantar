@@ -6,6 +6,7 @@ import type {
   Grant,
   GrantClaims,
   GrantClaimsInput,
+  KeyRing,
   OperationId,
   RejectReason,
   Signer,
@@ -83,6 +84,7 @@ export function isGrantClaims(v: unknown): v is GrantClaims {
   if (!isRecord(v) || !onlyKeys(v, CLAIM_KEYS, REQUIRED_CLAIM_KEYS)) return false;
   return (
     isId(v["keyId"]) &&
+    isId(v["grantId"]) &&
     isId(v["requestId"]) &&
     typeof v["operation"] === "string" &&
     OPERATIONS.has(v["operation"]) &&
@@ -154,20 +156,44 @@ function reject(reason: RejectReason): VerifyResult {
   return { ok: false, reason };
 }
 
+/** A single signer has `verify`; a key ring has `get`. Anything else, or both, is rejected. */
+function resolveSigner(
+  grant: unknown,
+  given: Signer | KeyRing,
+): { readonly signer: Signer } | { readonly reason: RejectReason } {
+  const hasVerify = isRecord(given) && typeof (given as { verify?: unknown }).verify === "function";
+  const hasGet = isRecord(given) && typeof (given as { get?: unknown }).get === "function";
+  if (hasVerify === hasGet) return { reason: "INTERNAL_ERROR" };
+  if (hasVerify) return { signer: given as Signer };
+  // Unverified read, used only to choose the key. Nothing else is taken from the grant here.
+  const claims = isRecord(grant) ? grant["claims"] : undefined;
+  const keyId = isRecord(claims) ? claims["keyId"] : undefined;
+  if (!isId(keyId)) return { reason: "MALFORMED_GRANT" };
+  const chosen = (given as KeyRing).get(keyId);
+  if (chosen === undefined) return { reason: "UNKNOWN_KEY_ID" };
+  return { signer: chosen };
+}
+
 /**
  * Verifies a grant for one call. Never throws; every error path rejects.
- * Order: expectation, shape, signature, key id, then lifetime, time window, binding, approval, and last the single-use mark.
+ * Pass either one Signer or a KeyRing (rotation). With a key ring, the key is chosen by the keyId read from the
+ * still unverified grant, an unknown id is rejected (UNKNOWN_KEY_ID) before anything else is processed, and the
+ * chosen signer must still verify the MAC and match claims.keyId.
+ * Order: expectation, key selection (key ring only), shape, signature, key id, then lifetime, time window, binding, approval, and last the single-use mark.
  * No claim is used for a decision before the signature has verified.
  */
 export async function verifyGrant(
   grant: unknown,
   expected: ExpectedBinding,
-  signer: Signer,
+  signerOrRing: Signer | KeyRing,
   clock: Clock,
   usedStore: UsedGrantStore,
 ): Promise<VerifyResult> {
   try {
     if ((expected.paramsDigest === undefined) === (expected.params === undefined)) return reject("INVALID_EXPECTATION");
+    const resolved = resolveSigner(grant, signerOrRing);
+    if ("reason" in resolved) return reject(resolved.reason);
+    const signer = resolved.signer;
     if (!isGrant(grant)) return reject("MALFORMED_GRANT");
     const macBytes = decodeSignature(grant.signature);
     if (macBytes === null) return reject("BAD_SIGNATURE");
@@ -219,6 +245,16 @@ export async function verifyGrant(
   } catch {
     return reject("INTERNAL_ERROR");
   }
+}
+
+/** In-memory key ring. Throws on a duplicate key id (caller bug). */
+export function createKeyRing(signers: readonly Signer[]): KeyRing {
+  const byId = new Map<string, Signer>();
+  for (const s of signers) {
+    if (byId.has(s.keyId)) throw new Error("createKeyRing: duplicate keyId");
+    byId.set(s.keyId, s);
+  }
+  return { get: (keyId) => byId.get(keyId) };
 }
 
 /** In-memory single-use store. markUsed is atomic because the check and set run without awaiting. */

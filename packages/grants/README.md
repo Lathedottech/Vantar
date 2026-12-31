@@ -24,5 +24,12 @@ Production uses AWS KMS `GenerateMac` and `VerifyMac` (HMAC_SHA_256) with the ke
 ## Key rotation (D-073)
 `GrantClaims.keyId` is required. `issueGrant` copies `signer.keyId` into the claims, so the key id is inside the MAC input and cannot be changed without breaking the signature. `verifyGrant` rejects a grant whose `claims.keyId` differs from the given signer's `keyId` with `KEY_ID_MISMATCH` (checked after the signature, so the claim is trusted). `expected.keyId` is an optional extra pin with the same reason code.
 
-For rotation, the verifier holds a map `keyId -> Signer` and picks the signer by `claims.keyId` before calling `verifyGrant`. Read `claims.keyId` only to choose the signer. Treat a key id missing from the map as a rejection. A forged key id cannot pass, because the chosen key must also verify the MAC. KMS key management is not implemented here.
+Superseded by the key ring below; the map description still applies to custom lookups. The verifier holds a map `keyId -> Signer` and picks the signer by `claims.keyId` before calling `verifyGrant`. Read `claims.keyId` only to choose the signer. Treat a key id missing from the map as a rejection. A forged key id cannot pass, because the chosen key must also verify the MAC. KMS key management is not implemented here.
 Never log grants, signatures or keys.
+
+### Key ring
+`KeyRing` is `get(keyId): Signer | undefined`. `createKeyRing(signers)` builds an in-memory one (duplicate key ids throw). `verifyGrant(grant, expected, signerOrRing, clock, usedStore)` accepts either one `Signer` (unchanged) or a `KeyRing`. With a key ring:
+1. After the expectation check, it reads `claims.keyId` from the unverified grant only to choose the key. A missing or malformed id is `MALFORMED_GRANT`; an id the ring does not know is `UNKNOWN_KEY_ID`. This happens before any other processing of the grant.
+2. The MAC is verified with the chosen key (`BAD_SIGNATURE` otherwise).
+3. `claims.keyId` must still equal the chosen signer's `keyId` (`KEY_ID_MISMATCH`), and `expected.keyId` still pins when given.
+A forged `keyId` cannot downgrade to another key, because that key must verify the MAC. Passing an object that has both `verify` and `get`, or neither, is `INTERNAL_ERROR`. During rotation, keep the old key in the ring until its last grant has expired (300 s at most).

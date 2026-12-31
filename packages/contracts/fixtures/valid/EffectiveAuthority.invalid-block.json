@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "reason": "unknown operation",
+  "declared": { "agent": [], "session": [] },
+  "effective": [],
+  "exceedsTicketScope": true,
+  "touchesProtectedIdentity": true,
+  "destructive": true,
+  "delta": { "declaredNotEffective": [], "effectiveNotJustified": [] }
+}

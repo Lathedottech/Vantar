@@ -1,0 +1,9 @@
+{
+  "valid": true,
+  "declared": { "agent": [], "session": [] },
+  "effective": [],
+  "exceedsTicketScope": false,
+  "touchesProtectedIdentity": false,
+  "destructive": false,
+  "delta": { "declaredNotEffective": [], "effectiveNotJustified": ["entra.user.get"] }
+}

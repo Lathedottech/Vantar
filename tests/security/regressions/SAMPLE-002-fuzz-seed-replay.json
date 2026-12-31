@@ -1,0 +1,9 @@
+{
+  "id": "SAMPLE-002-fuzz-seed-replay",
+  "sample": true,
+  "description": "SAMPLE, not a found bug. Shows the seed form: replays iteration 17 of seed 0x5eed0001 from the fuzz generator and checks the full invariant.",
+  "kind": "fuzz-seed",
+  "seed": 1592590337,
+  "iteration": 17
+}
+

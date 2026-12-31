@@ -240,6 +240,11 @@ export function loadPolicySet(docs: unknown, options: LoadOptions = {}): LoadRes
         ruleIds.add(r.ruleId);
       }
     }
+    const required: unknown = options.requiredPolicyIds;
+    if (required !== undefined) {
+      if (!Array.isArray(required) || required.some((r) => typeof r !== "string")) errs.push("options.requiredPolicyIds is invalid");
+      else for (const r of required as string[]) if (!policyIds.has(r)) errs.push(`missing required policy ${r}`);
+    }
     if (errs.length > 0) return { ok: false, errors: errs };
     const sorted = [...policies].sort((a, b) => (a.policyId < b.policyId ? -1 : 1));
     const policySet: PolicySet = Object.freeze({ version, approvalExpiresInSeconds: expiry, policies: Object.freeze(sorted) });

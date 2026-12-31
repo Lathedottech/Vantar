@@ -49,3 +49,7 @@ pwsh policies/scripts/validate-policies.ps1
 ```
 
 Needs PowerShell 7 and Python with PyYAML. It checks each policy file against the schema, the file name against `policyId`, rule id uniqueness, and that every sample in `schema/invalid/` is rejected. This is a developer tool. CI will use a standard validator (task B-001).
+
+## Loading
+
+The gateway loads these files with `loadPolicyFiles` (services/policy-engine, A-039). All four files are required: a missing, duplicated or unexpected file (for example `.yml`) stops loading, and the gateway then blocks everything.

@@ -76,6 +76,8 @@ export interface LoadOptions {
   readonly version?: string;
   /** Approval lifetime for rules that do not set one. Comes from configuration (D-069). */
   readonly approvalExpiresInSeconds?: number;
+  /** When set, the load fails unless every listed policyId is present. */
+  readonly requiredPolicyIds?: readonly string[];
 }
 
 export type LoadResult =
@@ -85,6 +87,8 @@ export type LoadResult =
 export interface EvaluateOptions {
   /** Configured tenant (VANTAR_TENANT_ID, read by the caller). When set, context.tenantId must equal it. */
   readonly expectedTenantId?: string;
+  /** When set, the result is BLOCK (POL-engine, NOT_PERMITTED) unless every listed policyId is in the set. */
+  readonly requiredPolicyIds?: readonly string[];
 }
 
 export interface Clock {

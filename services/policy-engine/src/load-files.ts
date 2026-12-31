@@ -6,8 +6,15 @@ import type { LoadOptions, PolicySet } from "./types.ts";
 
 export const MAX_POLICY_FILE_BYTES = 64 * 1024;
 export const MAX_POLICY_FILES = 32;
+/** Policies that must be present. A missing file would silently remove BLOCK rules. */
+export const REQUIRED_POLICY_IDS: readonly string[] = Object.freeze([
+  "POL-ticket-ownership",
+  "POL-vip-protection",
+  "POL-destructive-actions",
+  "POL-tool-integrity",
+]);
 
-export type PolicyFileErrorCode = "DIRECTORY_UNREADABLE" | "TOO_MANY_FILES" | "FILE_TOO_LARGE" | "FILE_UNREADABLE" | "YAML_INVALID" | "VALIDATION_FAILED";
+export type PolicyFileErrorCode = "DIRECTORY_UNREADABLE" | "TOO_MANY_FILES" | "FILE_TOO_LARGE" | "FILE_UNREADABLE" | "YAML_INVALID" | "VALIDATION_FAILED" | "UNEXPECTED_ENTRY";
 
 /** Thrown by `loadPolicyFiles`. The caller must treat it as "no policy set": fail closed. */
 export class PolicyFileError extends Error {
@@ -21,7 +28,7 @@ export class PolicyFileError extends Error {
   }
 }
 
-function parseStrict(name: string, source: string): unknown {
+function parseStrictInner(name: string, source: string): unknown {
   const doc = parseDocument(source, {
     version: "1.2",
     schema: "core",
@@ -52,18 +59,35 @@ function parseStrict(name: string, source: string): unknown {
   return doc.toJS({ maxAliasCount: 0 });
 }
 
+function parseStrict(name: string, source: string): unknown {
+  try {
+    return parseStrictInner(name, source);
+  } catch (e) {
+    if (e instanceof PolicyFileError) throw e;
+    // Includes RangeError from deeply nested input.
+    throw new PolicyFileError("YAML_INVALID", `Policy file ${name} could not be parsed`, [`${name}: parser error`]);
+  }
+}
+
 /**
  * Reads every `*.yaml` file directly inside `dir` (no recursion, sorted by name), parses it strictly and
- * validates the set with `loadPolicySet`. Any problem throws `PolicyFileError`; a partial set is never returned.
+ * validates the set with `loadPolicySet`. The four policies in `REQUIRED_POLICY_IDS` must all be present (override with `options.requiredPolicyIds`, for tests).
+ * Any directory entry other than `*.yaml` regular files, `schema/`, `scripts/` and `README.md` is an error.
+ * Any problem throws `PolicyFileError`; a partial set is never returned.
  */
 export function loadPolicyFiles(dir: string, options: LoadOptions = {}): PolicySet {
   let names: string[];
   try {
-    names = readdirSync(dir, { withFileTypes: true })
-      .filter((e) => e.isFile() && e.name.endsWith(".yaml"))
-      .map((e) => e.name)
-      .sort();
-  } catch {
+    names = [];
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if ((e.name === "schema" || e.name === "scripts") && e.isDirectory()) continue;
+      if (e.name === "README.md" && e.isFile()) continue;
+      if (e.isFile() && e.name.endsWith(".yaml")) names.push(e.name);
+      else throw new PolicyFileError("UNEXPECTED_ENTRY", "Policy directory has an entry that is not a *.yaml file", [e.name]);
+    }
+    names.sort();
+  } catch (e) {
+    if (e instanceof PolicyFileError) throw e;
     throw new PolicyFileError("DIRECTORY_UNREADABLE", "Policy directory cannot be read");
   }
   if (names.length > MAX_POLICY_FILES) throw new PolicyFileError("TOO_MANY_FILES", "Too many policy files");
@@ -82,7 +106,7 @@ export function loadPolicyFiles(dir: string, options: LoadOptions = {}): PolicyS
     }
     docs.push(parseStrict(name, text));
   }
-  const result = loadPolicySet(docs, options);
+  const result = loadPolicySet(docs, { ...options, requiredPolicyIds: options.requiredPolicyIds ?? REQUIRED_POLICY_IDS });
   if (!result.ok) throw new PolicyFileError("VALIDATION_FAILED", "Policy files failed validation", result.errors);
   return result.policySet;
 }

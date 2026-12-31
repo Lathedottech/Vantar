@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { evaluateDetailed, loadPolicyFiles, MAX_POLICY_FILE_BYTES, PolicyFileError } from "../src/index.ts";
+import { evaluateDetailed, loadPolicyFiles, loadPolicySet, MAX_POLICY_FILE_BYTES, PolicyFileError, REQUIRED_POLICY_IDS } from "../src/index.ts";
 import type { PolicyFacts, PolicySet } from "../src/index.ts";
-import { FAKE_CLOCK, makeContext, makeFacts, VERSION } from "./fixtures.ts";
+import { FAKE_CLOCK, makeContext, makeFacts, TICKET_OWNERSHIP, VERSION } from "./fixtures.ts";
 
 // These tests load the real policies/*.yaml, so drift between the files and the engine fails here.
 const POLICY_DIR = fileURLToPath(new URL("../../../policies", import.meta.url));
@@ -116,7 +116,7 @@ function expectCode(fn: () => unknown, code: string): void {
 test("a missing destructive-actions file gives default deny for the wipe, never REQUIRE_APPROVAL", () => {
   const dir = tempCopy(["destructive-actions.yaml"]);
   try {
-    const partial = loadPolicyFiles(dir, { version: VERSION });
+    const partial = loadPolicyFiles(dir, { version: VERSION, requiredPolicyIds: [] });
     assert.equal(partial.policies.length, 3);
     assert.equal(wipe(OWNED_DEVICE, partial).decision.decision, "BLOCK");
   } finally {
@@ -127,7 +127,7 @@ test("a missing destructive-actions file gives default deny for the wipe, never 
 test("a missing ticket-ownership file blocks reads by default deny", () => {
   const dir = tempCopy(["ticket-ownership.yaml"]);
   try {
-    assert.equal(decide(loadPolicyFiles(dir, { version: VERSION }), "entra.user.get", { operationClass: "read" }).decision.decision, "BLOCK");
+    assert.equal(decide(loadPolicyFiles(dir, { version: VERSION, requiredPolicyIds: [] }), "entra.user.get", { operationClass: "read" }).decision.decision, "BLOCK");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -188,14 +188,97 @@ test("a schema violation in one file fails the whole set (no partial set)", () =
   }
 });
 
-test("only top-level *.yaml files are read (schema/ is ignored)", () => {
+test("only top-level *.yaml files are read (schema/ and README.md are ignored)", () => {
   const dir = tempCopy();
   try {
     mkdirSync(join(dir, "schema"));
     writeFileSync(join(dir, "schema", "broken.yaml"), "a: [");
-    writeFileSync(join(dir, "notes.txt"), "ignored");
+    writeFileSync(join(dir, "README.md"), "ignored");
     assert.equal(loadPolicyFiles(dir).policies.length, 4);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("[A-039] the loader requires the four policies by default", () => {
+  assert.deepEqual([...REQUIRED_POLICY_IDS].sort(), ["POL-destructive-actions", "POL-ticket-ownership", "POL-tool-integrity", "POL-vip-protection"]);
+  for (const skip of ["tool-integrity.yaml", "vip-protection.yaml", "destructive-actions.yaml", "ticket-ownership.yaml"]) {
+    const dir = tempCopy([skip]);
+    try {
+      expectCode(() => loadPolicyFiles(dir), "VALIDATION_FAILED");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test("[A-039] a duplicated policy file fails closed", () => {
+  const dir = tempCopy();
+  try {
+    copyFileSync(join(POLICY_DIR, "tool-integrity.yaml"), join(dir, "tool-integrity-copy.yaml"));
+    expectCode(() => loadPolicyFiles(dir), "VALIDATION_FAILED");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("[A-039] entries that are not *.yaml regular files fail closed", () => {
+  const cases: [string, (dir: string) => void][] = [
+    [".yml extension", (dir) => copyFileSync(join(POLICY_DIR, "tool-integrity.yaml"), join(dir, "extra.yml"))],
+    ["uppercase extension", (dir) => copyFileSync(join(POLICY_DIR, "tool-integrity.yaml"), join(dir, "EXTRA.YAML"))],
+    ["other file type", (dir) => writeFileSync(join(dir, "notes.txt"), "x")],
+    ["subdirectory", (dir) => mkdirSync(join(dir, "nested"))],
+  ];
+  for (const [name, setup] of cases) {
+    const dir = tempCopy();
+    try {
+      setup(dir);
+      expectCode(() => loadPolicyFiles(dir), "UNEXPECTED_ENTRY");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test("[A-039] a symlink to a policy file fails closed (skipped when symlinks are not allowed)", (t) => {
+  const dir = tempCopy(["tool-integrity.yaml"]);
+  try {
+    try {
+      symlinkSync(join(POLICY_DIR, "tool-integrity.yaml"), join(dir, "tool-integrity.yaml"));
+    } catch {
+      t.skip("symlinks are not available on this platform or account");
+      return;
+    }
+    expectCode(() => loadPolicyFiles(dir), "UNEXPECTED_ENTRY");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("[A-039] deeply nested YAML under the size cap becomes a PolicyFileError", () => {
+  const depth = 30000;
+  const text = `a: ${"[".repeat(depth)}${"]".repeat(depth)}\n`;
+  assert.ok(text.length < MAX_POLICY_FILE_BYTES);
+  withBadFile(text, "YAML_INVALID");
+});
+
+test("[A-039] loadPolicySet requiredPolicyIds rejects a set without a required policy", () => {
+  const docs = [TICKET_OWNERSHIP];
+  assert.equal(loadPolicySet(docs, { requiredPolicyIds: ["POL-ticket-ownership"] }).ok, true);
+  assert.equal(loadPolicySet(docs, { requiredPolicyIds: ["POL-ticket-ownership", "POL-tool-integrity"] }).ok, false);
+});
+
+test("[A-039] evaluate blocks when a required policy is not in the set", () => {
+  const partial = loadPolicySet([TICKET_OWNERSHIP], { version: VERSION });
+  assert.ok(partial.ok);
+  if (!partial.ok) return;
+  const run = (s: PolicySet, required: readonly string[] | undefined) =>
+    evaluateDetailed(s, makeContext({ operation: "entra.user.get" as never }), makeFacts({ operationClass: "read" }), FAKE_CLOCK, required === undefined ? undefined : { requiredPolicyIds: required });
+  assert.equal(run(partial.policySet, undefined).decision.decision, "ALLOW");
+  const d = run(partial.policySet, REQUIRED_POLICY_IDS);
+  assert.equal(d.decision.decision, "BLOCK");
+  assert.equal(d.reasonCode, "NOT_PERMITTED");
+  assert.equal(d.decision.reasons[0]?.policyId, "POL-engine");
+  assert.equal(run(set, REQUIRED_POLICY_IDS).decision.decision, "ALLOW");
+  assert.equal(run(set, "POL-tool-integrity" as never).decision.decision, "BLOCK");
 });

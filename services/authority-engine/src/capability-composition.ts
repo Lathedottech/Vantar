@@ -1,6 +1,9 @@
 import { lookupOperation } from "./operations.ts";
 
-/** Values of AuthorityEvaluationPayload.compositionResult in the contract schema. */
+/**
+ * Values of AuthorityEvaluationPayload.compositionResult in the contract schema.
+ * NONE means only that none of the rules listed in `coverage` matched. It never means "safe".
+ */
 export type CompositionResult = "NONE" | "ESCALATED" | "BLOCKED";
 
 export interface CompositionFinding {
@@ -11,11 +14,21 @@ export interface CompositionFinding {
   reason: string;
 }
 
+/** Names of the rules evaluated on every valid call. NONE says nothing about combinations outside this list. */
+export const COMPOSITION_COVERAGE: readonly string[] = [
+  "authmethods-read-plus-device-wipe",
+  "protected-identity-plus-device-action",
+  "reach-beyond-ticket-scope",
+  "user-read-plus-device-wipe",
+];
+
 export interface CompositionOutcome {
   compositionResult: CompositionResult;
   /** False means malformed input. compositionResult is then BLOCKED. */
   valid: boolean;
   findings: CompositionFinding[];
+  /** The rule names that were evaluated. Anything not listed here was not checked. */
+  coverage: string[];
 }
 
 const AUTH_READ = "authmethods.read";
@@ -38,8 +51,19 @@ function strList(v: unknown): string[] | undefined {
   return [...new Set(out)].sort();
 }
 
+function isPair(v: unknown): boolean {
+  return (
+    isObj(v) &&
+    typeof v.operation === "string" &&
+    typeof v.basis === "string" &&
+    isObj(v.resource) &&
+    typeof v.resource.type === "string" &&
+    typeof v.resource.id === "string"
+  );
+}
+
 function blocked(rule: string, reason: string): CompositionOutcome {
-  return { compositionResult: "BLOCKED", valid: false, findings: [{ rule, capabilities: [], reason }] };
+  return { compositionResult: "BLOCKED", valid: false, findings: [{ rule, capabilities: [], reason }], coverage: [...COMPOSITION_COVERAGE] };
 }
 
 /**
@@ -68,6 +92,9 @@ function compose(contextIn: unknown, factsIn: unknown, effIn: unknown): Composit
   if (!isObj(delta) || !Array.isArray(delta.effectiveNotJustified) || !Array.isArray(effIn.effective)) {
     return blocked("invalid-input", "effective authority malformed");
   }
+  if (!effIn.effective.every(isPair) || !delta.effectiveNotJustified.every(isPair)) {
+    return blocked("invalid-input", "effective authority malformed");
+  }
   const info = lookupOperation(contextIn.operation);
   if (!info) return blocked("invalid-input", "unknown operation");
   const request = strList(contextIn.capabilities);
@@ -81,7 +108,10 @@ function compose(contextIn: unknown, factsIn: unknown, effIn: unknown): Composit
   const all = new Set<string>([...request, ...session, ...info.capabilities]);
   const has = (c: string): boolean => all.has(c);
   const exceeds = effIn.exceedsTicketScope || factsIn.target.isInTicketScope === false;
-  const protectedId = effIn.touchesProtectedIdentity;
+  const protectedId =
+    effIn.touchesProtectedIdentity ||
+    factsIn.target.isProtectedIdentity === true ||
+    (effIn.effective as Array<{ basis: string }>).some((p) => p.basis === "protected-identity");
   const unjustified = delta.effectiveNotJustified.length > 0 || exceeds || protectedId;
 
   const found: Array<{ f: CompositionFinding; level: CompositionResult }> = [];
@@ -130,5 +160,5 @@ function compose(contextIn: unknown, factsIn: unknown, effIn: unknown): Composit
     if (level === "BLOCKED") result = "BLOCKED";
     else if (level === "ESCALATED" && result === "NONE") result = "ESCALATED";
   }
-  return { compositionResult: result, valid: true, findings: found.map((x) => x.f) };
+  return { compositionResult: result, valid: true, findings: found.map((x) => x.f), coverage: [...COMPOSITION_COVERAGE] };
 }

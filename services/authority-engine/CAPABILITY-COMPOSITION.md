@@ -27,9 +27,23 @@ The result is the highest level among the findings, or `NONE`. Findings are sort
 
 `compositionResult` uses the contract values `NONE`, `ESCALATED`, `BLOCKED`. Policy may only raise a decision with it: `ESCALATED` means at least `REQUIRE_APPROVAL`, `BLOCKED` means `BLOCK`. It must never lower a decision. `findings` carry fixed text only, no input values.
 
+## What NONE means
+
+`NONE` means only that none of the rules in `coverage` matched. It never means "safe". The result carries `coverage`, the fixed list of rule names evaluated (`authmethods-read-plus-device-wipe`, `protected-identity-plus-device-action`, `reach-beyond-ticket-scope`, `user-read-plus-device-wipe`).
+
+Protected identity is taken from `effective.touchesProtectedIdentity`, `facts.target.isProtectedIdentity` or an effective pair with basis `protected-identity`. Any of them is enough.
+
+## Not covered
+
+These return `NONE`:
+
+- `user.read` plus `authmethods.read` without a wipe or an out-of-scope target.
+- A single out-of-scope reach capability.
+- Call-order patterns (for example read, then wipe within a time window). Only the capability set is used.
+
 ## Malformed input
 
-Missing or malformed context, facts or effective authority, an unknown operation, or `effective.valid === false` returns `compositionResult: "BLOCKED"`, `valid: false` and one finding with rule `invalid-input`. Callers treat this as the most restrictive composition (INV-10).
+Missing or malformed context, facts or effective authority, an unknown operation, `effective.valid === false`, or `effective.effective` / `delta.effectiveNotJustified` entries that are not `{operation, resource:{type,id}, basis}` objects returns `compositionResult: "BLOCKED"`, `valid: false` and one finding with rule `invalid-input`. Callers treat this as the most restrictive composition (INV-10).
 
 ## Contract gaps
 

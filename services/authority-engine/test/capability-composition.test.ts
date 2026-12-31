@@ -144,3 +144,101 @@ test("malformed input gives BLOCKED and never throws", () => {
   const hostile = new Proxy({}, { get: () => { throw new Error("boom"); } });
   assert.equal(composeCapabilities(hostile, hostile, hostile).compositionResult, "BLOCKED");
 });
+
+test("stale effective cannot hide a protected identity (facts say true)", () => {
+  const r = run("entra.user.get", MEGAN, ["device.read"]);
+  const stale = { ...r.effective, touchesProtectedIdentity: false };
+  const out = composeCapabilities(r.context, r.facts, stale);
+  assert.equal(out.compositionResult, "BLOCKED");
+  assert.ok(out.findings.some((f) => f.rule === "protected-identity-plus-device-action"));
+  const viaBasis = { ...r.effective, touchesProtectedIdentity: false, effective: [{ ...r.effective.effective[0], basis: "protected-identity" }] };
+  const facts2 = { ...r.facts, target: { ...r.facts.target, isProtectedIdentity: false } };
+  assert.equal(composeCapabilities(r.context, facts2, viaBasis).compositionResult, "BLOCKED");
+});
+
+test("coverage lists the evaluated rules", () => {
+  const { out } = run("entra.user.get", OWNER);
+  assert.deepEqual(out.coverage, [
+    "authmethods-read-plus-device-wipe",
+    "protected-identity-plus-device-action",
+    "reach-beyond-ticket-scope",
+    "user-read-plus-device-wipe",
+  ]);
+  const bad = composeCapabilities(null, null, null);
+  assert.equal(bad.coverage.length, 4);
+});
+
+test("not-covered patterns return NONE and are documented", () => {
+  const doc = readFileSync(new URL("../CAPABILITY-COMPOSITION.md", import.meta.url), "utf8");
+  const notCovered = doc.slice(doc.indexOf("## Not covered"));
+  assert.match(notCovered, /user\.read.*authmethods\.read/s);
+  assert.match(notCovered, /single out-of-scope reach/i);
+  assert.match(notCovered, /call-order/i);
+  assert.equal(run("entra.user.get", OWNER, ["authmethods.read"]).out.compositionResult, "NONE");
+  assert.equal(run("entra.user.get", OTHER).out.compositionResult, "NONE");
+  const r = run("entra.user.get", OWNER);
+  const ordered = { ...r.context, sessionCapabilities: ["kb.read", "ticket.read"] };
+  assert.equal(composeCapabilities(ordered, r.facts, r.effective).compositionResult, "NONE");
+});
+
+test("bad array element shapes are invalid input", () => {
+  const r = run("entra.user.get", OWNER);
+  const pair = { operation: "entra.user.get", resource: { type: "user", id: "x" }, basis: "owner" };
+  const bad: unknown[] = [
+    { ...r.effective, effective: [1] },
+    { ...r.effective, effective: [null] },
+    { ...r.effective, effective: [{ ...pair, resource: null }] },
+    { ...r.effective, effective: [{ ...pair, basis: 3 }] },
+    { ...r.effective, delta: { ...r.effective.delta, effectiveNotJustified: ["x"] } },
+    { ...r.effective, delta: { ...r.effective.delta, effectiveNotJustified: [{ operation: "a" }] } },
+  ];
+  for (const e of bad) {
+    const out = composeCapabilities(r.context, r.facts, e);
+    assert.equal(out.compositionResult, "BLOCKED");
+    assert.equal(out.valid, false);
+  }
+});
+
+test("property: composition never lowers a decision and is monotonic", () => {
+  let seed = 123456789;
+  const rnd = (): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const rank = { NONE: 0, ESCALATED: 1, BLOCKED: 2 } as const;
+  const caps = ["ticket.read", "kb.read", "approval.read", "user.read", "authmethods.read", "device.read", "device.wipe"];
+  const ops = ["entra.user.get", "intune.device.wipe"];
+  const base = run("entra.user.get", OWNER);
+  for (let i = 0; i < 500; i++) {
+    const pick = (): string[] => caps.filter(() => rnd() < 0.4);
+    const sess = pick();
+    const extra = pick();
+    const operation = ops[Math.floor(rnd() * ops.length)] as string;
+    const flag = (): boolean => rnd() < 0.5;
+    const ctx = { ...base.context, operation, capabilities: pick(), sessionCapabilities: sess };
+    const facts = {
+      ...base.facts,
+      target: { ...base.facts.target, isInTicketScope: flag(), isProtectedIdentity: flag() },
+    };
+    const eff = {
+      ...base.effective,
+      exceedsTicketScope: flag(),
+      touchesProtectedIdentity: flag(),
+      delta: { ...base.effective.delta, effectiveNotJustified: flag() ? base.effective.effective : [] },
+    };
+    const a = composeCapabilities(ctx, facts, eff);
+    assert.equal(a.valid, true);
+    let max = 0;
+    for (const f of a.findings) {
+      const solo = composeCapabilities(ctx, facts, eff).findings.filter((x) => x.rule === f.rule);
+      assert.ok(solo.length === 1);
+    }
+    // Most restrictive finding: a BLOCKED-only rule or any finding implies result >= its level.
+    if (a.findings.some((f) => f.rule === "protected-identity-plus-device-action" || f.rule === "reach-beyond-ticket-scope")) max = 2;
+    else if (a.findings.length > 0) max = 1;
+    assert.ok(rank[a.compositionResult] >= max);
+    if (a.findings.length === 0) assert.equal(a.compositionResult, "NONE");
+    const more = composeCapabilities({ ...ctx, sessionCapabilities: [...sess, ...extra] }, facts, eff);
+    assert.ok(rank[more.compositionResult] >= rank[a.compositionResult]);
+  }
+});

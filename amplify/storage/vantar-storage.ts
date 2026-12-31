@@ -81,11 +81,14 @@ export function defineVantarStorage(stack: Stack): VantarStorage {
   return { sessionTable, auditTable, grantKey };
 }
 
-/** Gateway, approval resolver, adapters: add events. PutItem only, with no read or change rights. */
+/**
+ * Gateway, approval resolver, adapters: add events. The only write is PutItem. Query on the table (not the
+ * index) lets the B-013 writer read the request's chain head to set sequence and prevEventHash.
+ */
 export function grantAuditAppend(storage: VantarStorage, grantee: iam.IGrantable): void {
   iam.Grant.addToPrincipal({
     grantee,
-    actions: ["dynamodb:PutItem"],
+    actions: ["dynamodb:PutItem", "dynamodb:Query"],
     resourceArns: [storage.auditTable.tableArn],
   });
 }

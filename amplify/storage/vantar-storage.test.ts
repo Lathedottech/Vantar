@@ -122,11 +122,11 @@ test("[B-007] grant key is an HMAC key; adapters can verify but never sign", () 
   assert.ok(!adapterActions.some((a) => a === "kms:GenerateMac" || a === "kms:*"));
 });
 
-test("[B-007] audit writers get PutItem only, and the reader gets no write", () => {
+test("[B-007] audit writers: PutItem is their only write, plus Query for the chain head; the reader gets no write", () => {
   const roles = allowsByRole();
   for (const [role, statements] of roles) {
     const audit = actionsOf(statements.filter(touchesAudit));
     if (role.startsWith("AuditReaderRole")) assert.deepEqual([...audit].sort(), ["dynamodb:GetItem", "dynamodb:Query"]);
-    else assert.deepEqual(audit, ["dynamodb:PutItem"], role);
+    else assert.deepEqual([...audit].sort(), ["dynamodb:PutItem", "dynamodb:Query"], role);
   }
 });

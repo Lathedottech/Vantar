@@ -34,12 +34,12 @@ Code: [`amplify/data/resource.ts`](../../amplify/data/resource.ts) (AppSync mode
 
 | Role (IAM security model) | `AuditEvent` | `Session` | Grant key |
 |---|---|---|---|
-| Gateway | `PutItem` (`grantAuditAppend`) | `GetItem`, `PutItem`, `UpdateItem` (`grantSessionAccess`) | `kms:GenerateMac` (`grantGrantSigning`) |
-| Approval resolver | `PutItem` | none | `kms:GenerateMac` |
-| Adapters | `PutItem` | none | `kms:VerifyMac` only (`grantGrantVerification`) |
+| Gateway | `PutItem`, `Query` (`grantAuditAppend`) | `GetItem`, `PutItem`, `UpdateItem` (`grantSessionAccess`) | `kms:GenerateMac` (`grantGrantSigning`) |
+| Approval resolver | `PutItem`, `Query` | none | `kms:GenerateMac` |
+| Adapters | `PutItem`, `Query` | none | `kms:VerifyMac` only (`grantGrantVerification`) |
 | Audit reader | `GetItem`, `Query` (`grantAuditRead`) | none | none |
 
-No role gets these grants in B-007. The deployed gateway is still the B-010 stub and uses no table. Each role gets its grants when its Lambda is hosted.
+`PutItem` is the only write any role gets on `AuditEvent`. Writers also get `Query` on the table (not its index): the B-013 writer reads the request's chain to set `sequence` and `prevEventHash` before it writes. No role gets these grants in B-007. The deployed gateway is still the B-010 stub and uses no table. Each role gets its grants when its Lambda is hosted.
 
 ## 4. Append-only audit
 

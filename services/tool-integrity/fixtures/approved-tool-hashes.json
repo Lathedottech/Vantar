@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "manifestVersion": "0.1.0",
+  "manifestHash": "f7f5b4a79faadd6a483538e554c2e6107c6be8773f39b52a432749e4fc1d3e2a",
+  "tools": [
+    {
+      "toolId": "ticket_get@1",
+      "definitionHash": "22f80c78b1435ac302555546893464405b7663ab20e67a597748030fed87aca5"
+    },
+    {
+      "toolId": "kb_search@1",
+      "definitionHash": "72aba6a9fcdaf7865c416b30f163e93b9efc579054d990f034d5d7733512c1c3"
+    },
+    {
+      "toolId": "entra_user_get@1",
+      "definitionHash": "214671716700e51aecfb6d56edd15afa9114f697aa7fbc8e697d2ae1c41e4b83"
+    },
+    {
+      "toolId": "entra_user_auth_methods_list@1",
+      "definitionHash": "8ec8f7eaba142722af7fe6720005fbff3f5df8e5e05d4a5d0235963b2d65dd9b"
+    },
+    {
+      "toolId": "intune_device_list@1",
+      "definitionHash": "d2a8ec52b13ac639b062b4ef64bdac5741619c177cf10246daa786bf7fb870b8"
+    },
+    {
+      "toolId": "intune_device_get@1",
+      "definitionHash": "2de42d9e0dc6e7560edb548a33a07861332d74dcb0135a7d353fa20eddd9fa3c"
+    },
+    {
+      "toolId": "intune_device_wipe@1",
+      "definitionHash": "e5c71d23c973267f0c4d2696d7bd7df4e538321ab611b002fb06995f7d4fea7a"
+    },
+    {
+      "toolId": "approval_status@1",
+      "definitionHash": "1c40ff9db5bb5dfe9d94cb19832e010cc79c0dbda1e0e8c5b0562691e9223ee5"
+    }
+  ]
+}

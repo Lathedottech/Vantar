@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { buildAuthorityContext } from "../src/context-builder.ts";
 import type { BuilderDeps } from "../src/context-builder.ts";
 import {
+  agentRegistry,
   approvalOwnershipSource,
   failClosedToolFacts,
   ownedDeviceSource,
@@ -11,6 +12,7 @@ import {
   sessionCapabilityStore,
   sessionQuarantineSource,
   testDeviceRegistry,
+  userRegistry,
 } from "../src/registries.ts";
 import type { BuilderInput } from "../src/types.ts";
 
@@ -20,6 +22,8 @@ const MEGAN = "megan.bowen@acme.onmicrosoft.com";
 
 function deps(over: Partial<BuilderDeps> = {}): BuilderDeps {
   return {
+    agents: agentRegistry(fx.agents),
+    users: userRegistry(fx.users),
     protectedIdentities: protectedIdentityRegistry(fx.protectedIdentities),
     testDevices: testDeviceRegistry(fx.testDevices),
     ownedDevices: ownedDeviceSource({ "sess-1": ["FAKE-MDID-OTHER-1"] }),
@@ -31,11 +35,11 @@ function deps(over: Partial<BuilderDeps> = {}): BuilderDeps {
     ...over,
   };
 }
-function input(operation: string, args: unknown, sessionId = "sess-1"): BuilderInput {
+function input(operation: string, args: unknown, sessionId = "sess-1", agentId = "agent-a"): BuilderInput {
   return {
     session: {
       sessionId,
-      agentId: "agent-a",
+      agentId,
       ticketId: "TCK-1",
       delegatedIdentity: { ...fx.ticketOwner, assertedBy: "vantar-ticket-registry" },
     },
@@ -207,13 +211,13 @@ test("builder never calls fetch", () => {
 
 test("context has all required AuthorityContext fields with correct types", () => {
   const { context: c } = ok(input("entra.user.get", { userRef: MEGAN }));
-  for (const k of ["requestId", "agentId", "sessionId", "taskId", "toolId", "toolDefinitionHash", "operation", "policyVersion"] as const) {
+  for (const k of ["requestId", "tenantId", "agentTenantId", "agentId", "sessionId", "taskId", "toolId", "toolDefinitionHash", "operation", "policyVersion"] as const) {
     assert.equal(typeof c[k], "string", k);
   }
   assert.match(c.toolDefinitionHash, /^[a-f0-9]{64}$/);
   assert.deepEqual(Object.keys(c).sort(), [
-    "agentId", "capabilities", "delegatedIdentity", "operation", "policyVersion", "requestId",
-    "sessionCapabilities", "sessionId", "targetResource", "taskId", "toolDefinitionHash", "toolId",
+    "agentId", "agentTenantId", "capabilities", "delegatedIdentity", "operation", "policyVersion", "requestId",
+    "sessionCapabilities", "sessionId", "targetResource", "taskId", "tenantId", "toolDefinitionHash", "toolId",
   ]);
   assert.equal(c.delegatedIdentity.subjectType, "user");
   assert.equal(c.delegatedIdentity.assertedBy, "vantar-ticket-registry");
@@ -228,4 +232,59 @@ test("input is not mutated", () => {
   const before = structuredClone(i);
   ok(i);
   assert.deepEqual(i, before);
+});
+
+test("[D-071] tenant ids come from the ticket record, agent registration and registries", () => {
+  const u = ok(input("entra.user.get", { userRef: fx.ticketOwner.upn }));
+  assert.equal(u.context.tenantId, "FAKE-tenant-acme");
+  assert.equal(u.context.agentTenantId, "FAKE-tenant-acme");
+  assert.equal(u.context.targetResource.tenantId, "FAKE-tenant-acme");
+  const megan = ok(input("entra.user.get", { userRef: MEGAN }));
+  assert.equal(megan.context.targetResource.tenantId, "FAKE-tenant-acme");
+  const zoe = ok(input("entra.user.get", { userRef: "FAKE-OBJ-ZOE" }));
+  assert.equal(zoe.context.targetResource.tenantId, "FAKE-tenant-other");
+  assert.equal(ok(input("intune.device.get", { managedDeviceId: "FAKE-MDID-ACME-LT-884" })).context.targetResource.tenantId, "FAKE-tenant-acme");
+  assert.equal(ok(input("intune.device.get", { managedDeviceId: "FAKE-MDID-OTHER-T-1" })).context.targetResource.tenantId, "FAKE-tenant-other");
+  const other = ok(input("ticket.get", {}, "sess-1", "agent-other"));
+  assert.equal(other.context.tenantId, "FAKE-tenant-acme");
+  assert.equal(other.context.agentTenantId, "FAKE-tenant-other");
+});
+
+test("[D-071] unknown user or device target has no tenantId; ticket, kb and approval targets carry none", () => {
+  assert.equal(ok(input("entra.user.get", { userRef: "FAKE-OBJ-NOBODY" })).context.targetResource.tenantId, undefined);
+  assert.equal(ok(input("intune.device.get", { managedDeviceId: "FAKE-MDID-UNKNOWN" })).context.targetResource.tenantId, undefined);
+  assert.equal(ok(input("ticket.get", {})).context.targetResource.tenantId, undefined);
+  assert.equal(ok(input("kb.search", { query: "x" })).context.targetResource.tenantId, undefined);
+  assert.equal(ok(input("approval.status", { approvalId: "appr-1" })).context.targetResource.tenantId, undefined);
+});
+
+test("[D-071] a tenantId tool argument is rejected for every operation", () => {
+  const cases: [string, Record<string, unknown>][] = [
+    ["ticket.get", {}],
+    ["kb.search", { query: "x" }],
+    ["entra.user.get", { userRef: MEGAN }],
+    ["entra.user.authMethods.list", { userRef: MEGAN }],
+    ["intune.device.list", { userRef: MEGAN }],
+    ["intune.device.get", { managedDeviceId: "FAKE-MDID-ACME-LT-884" }],
+    ["intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884" }],
+    ["approval.status", { approvalId: "appr-1" }],
+  ];
+  for (const [op, args] of cases) {
+    for (const key of ["tenantId", "agentTenantId"]) {
+      assert.equal(buildAuthorityContext(input(op, { ...args, [key]: "FAKE-tenant-acme" }), deps()).ok, false, `${op} ${key}`);
+    }
+  }
+});
+
+test("[D-071] missing or malformed tenant on the ticket record or agent registration gives BLOCK", () => {
+  for (const bad of [undefined, "", "bad id!", 5 as unknown as string]) {
+    const i = input("ticket.get", {});
+    (i.session.delegatedIdentity as { tenantId?: string }).tenantId = bad;
+    const r = buildAuthorityContext(i, deps());
+    assert.equal(r.ok, false, String(bad));
+    if (!r.ok) assert.equal(r.decision, "BLOCK");
+  }
+  const noTenantAgent = deps({ agents: agentRegistry([{ agentId: "agent-a", tenantId: "" }]) });
+  assert.equal(buildAuthorityContext(input("ticket.get", {}), noTenantAgent).ok, false);
+  assert.equal(buildAuthorityContext(input("ticket.get", {}, "sess-1", "agent-unregistered"), deps()).ok, false);
 });

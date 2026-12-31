@@ -1,0 +1,18 @@
+{
+  "id": "SAMPLE-001-execution-started-write-fails",
+  "sample": true,
+  "description": "SAMPLE, not a found bug. Crafted to show the format: an ALLOW-eligible request whose execution.started audit write fails must end in BLOCK with no adapter call.",
+  "kind": "case",
+  "case": {
+    "request": {
+      "requestId": "FAKE-reg-0001",
+      "sessionToken": "$SESSION",
+      "toolId": "entra_user_get@1",
+      "operation": "entra.user.get",
+      "arguments": { "userRef": "alex.FAKE@example.invalid" },
+      "presentedDefinitionHash": "$HASH"
+    },
+    "faults": { "audit": { "from": 3, "mode": "reject", "only": false } }
+  },
+  "expect": { "decision": "BLOCK", "adapterCalls": 0 }
+}

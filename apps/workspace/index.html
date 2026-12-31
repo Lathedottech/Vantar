@@ -3,13 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'" />
+    <!-- The Content-Security-Policy comes from the HTTP header in customHttp.yml. Do not add a meta tag: both would apply and the stricter one would win. -->
     <title>Vantar Workspace</title>
   </head>
   <body>
-    <main>
-      <h1>Vantar</h1>
-      <p>Workspace shell. Sign-in and screens are added in later tasks (B-016).</p>
-    </main>
+    <div id="root"></div>
+    <noscript>Vantar needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

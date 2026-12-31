@@ -1,6 +1,6 @@
 # Policies
 
-Status: draft v0.1 (task A-007). The policy format and the rules in these files are design. The Policy Engine that loads them is task A-016 and does not exist yet. Technology decision: [ADR-0008](../docs/01-architecture/architecture-decisions/0008-policy-evaluation-technology.md).
+Status: draft v0.1 (task A-007). The policy format and the rules in these files are design. The Policy Engine (`services/policy-engine`, A-016) loads them with `loadPolicyFiles` (A-039), which rejects malformed YAML, duplicate keys, anchors, aliases and oversized files. Tests in `services/policy-engine/test/real-policies.test.ts` evaluate the scenarios against these real files. Technology decision: [ADR-0008](../docs/01-architecture/architecture-decisions/0008-policy-evaluation-technology.md).
 
 ## Files
 
@@ -49,3 +49,7 @@ pwsh policies/scripts/validate-policies.ps1
 ```
 
 Needs PowerShell 7 and Python with PyYAML. It checks each policy file against the schema, the file name against `policyId`, rule id uniqueness, and that every sample in `schema/invalid/` is rejected. This is a developer tool. CI will use a standard validator (task B-001).
+
+## Loading
+
+The gateway loads these files with `loadPolicyFiles` (services/policy-engine, A-039). All four files are required: a missing, duplicated or unexpected file (for example `.yml`) stops loading, and the gateway then blocks everything.

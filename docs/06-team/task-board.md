@@ -14,12 +14,12 @@ Also: [scope-summary](scope-summary.md) (effort and critical path), [integration
 
 | Person | MVP tasks | MVP person-days | Done | In review | In progress | Not started | Optional or deferred |
 |---|---|---|---|---|---|---|---|
-| **A** | 24 | 56 | 4 | 2 | 1 | 17 | 1 tasks, 1.5 days |
-| **B** | 23 | 45.5 | 4 | 1 | 1 | 17 | 5 tasks, 5.5 days |
+| **A** | 24 | 56 | 7 | 3 | 1 | 13 | 1 tasks, 1.5 days |
+| **B** | 23 | 45.5 | 4 | 3 | 1 | 15 | 5 tasks, 5.5 days |
 | **C** | 20 | 44 | 0 | 0 | 2 | 18 | 3 tasks, 2.5 days |
-| **Total** | 67 | 145.5 | 8 | 3 | 4 | 52 | 9 tasks, 9.5 days |
+| **Total** | 67 | 145.5 | 11 | 6 | 4 | 46 | 9 tasks, 9.5 days |
 
-Done: A-001, A-002, A-003 (accepted by owner) A-013 (agent identity and sessions, PR #4) and A-015 (Authority Context and resource resolution, PR #7, Team A review on the PR). In review: A-007 (policy format and engine decision). In progress: A-004 (grant, approval and audit contracts), C-001 (local MCP, tool-filter and session tests passed; [findings and proposed ADR](../04-agent/openclaw-feasibility-findings.md)) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
+Done: A-001, A-002, A-003 (accepted by owner), A-007 (policy format and engine decision, ADR-0008 accepted), A-013 (agent identity and sessions, PR #4) and A-015 (Authority Context and resource resolution, PR #7, Team A review on the PR). In progress: A-004 (grant, approval and audit contracts), C-001 (local MCP, tool-filter and session tests passed; [findings and proposed ADR](../04-agent/openclaw-feasibility-findings.md)) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
 
 ## 2. What to do now
 
@@ -46,13 +46,13 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [A-002](team-a-tasks.md#a-002--requirements-and-traceability) | Requirements and traceability | P0 | M | - | DONE |
 | [A-003](team-a-tasks.md#a-003--core-and-gateway-contracts) | Core and gateway contracts | P0 | L | - | DONE |
 | [A-004](team-a-tasks.md#a-004--execution-authorization-approval-and-audit-contracts-release-v01) | Execution authorization, approval and audit contracts, release v0.1 | P0 | L | A-003 | IN_PROGRESS |
-| [A-007](team-a-tasks.md#a-007--policy-format-and-engine-decision) | Policy format and engine decision | P0 | M | A-003 | REVIEW |
+| [A-007](team-a-tasks.md#a-007--policy-format-and-engine-decision) | Policy format and engine decision | P0 | M | A-003 | DONE |
 | [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design) | Microsoft tenant verification and integration design | P0 | M | - | NOT_STARTED |
 | | **Phase 1: Core runtime** | | | | |
 | [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) | Agent identity and ticket-bound sessions | P0 | L | A-003 | DONE |
 | [A-015](team-a-tasks.md#a-015--authority-context-and-protected-resource-resolution) | Authority Context and protected resource resolution | P0 | L | A-003, A-013 | DONE |
-| [A-016](team-a-tasks.md#a-016--policy-engine-core-with-ticket-ownership-policy) | Policy Engine core with ticket-ownership policy | P0 | L | A-007, A-015 | NOT_STARTED |
-| [A-018](team-a-tasks.md#a-018--grant-signing-and-verification) | Grant signing and verification | P0 | M | A-004 | NOT_STARTED |
+| [A-016](team-a-tasks.md#a-016--policy-engine-core-with-ticket-ownership-policy) | Policy Engine core with ticket-ownership policy | P0 | L | A-007, A-015 | DONE |
+| [A-018](team-a-tasks.md#a-018--grant-signing-and-verification) | Grant signing and verification | P0 | M | A-004 | REVIEW |
 | [A-019](team-a-tasks.md#a-019--gateway-decision-pipeline-with-stub-adapters) | Gateway decision pipeline with stub adapters | P0 | L | A-013, A-015, A-016, A-018, **C-014** | NOT_STARTED |
 | [A-056](team-a-tasks.md#a-056--security-acceptance-criteria-and-review-of-delegated-work) | Security acceptance criteria and review of delegated work | P0 | L | - | NOT_STARTED |
 | | **Phase 2: Agent runtime** | | | | |
@@ -63,9 +63,9 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [A-030](team-a-tasks.md#a-030--intune-wipe-handler-preconditions-and-dry-run) | Intune wipe handler: preconditions and dry-run | P0 | M | A-025, A-015, **B-033** | NOT_STARTED |
 | [A-034](team-a-tasks.md#a-034--live-microsoft-verification) | Live Microsoft verification | P1 | S | **B-034**, A-023 | NOT_STARTED |
 | | **Phase 4: Enforcement** | | | | |
-| [A-035](team-a-tasks.md#a-035--effective-authority-evaluator) | Effective Authority Evaluator | P0 | L | A-015 | NOT_STARTED |
+| [A-035](team-a-tasks.md#a-035--effective-authority-evaluator) | Effective Authority Evaluator | P0 | L | A-015 | REVIEW |
 | [A-036](team-a-tasks.md#a-036--capability-composition-minimal) | Capability Composition (minimal) | P1 | M | A-035 | NOT_STARTED |
-| [A-037](team-a-tasks.md#a-037--tool-pinning-tool-integrity-policy-and-canary-quarantine) | Tool pinning, tool-integrity policy and canary quarantine | P0 | L | **C-014**, A-016 | NOT_STARTED |
+| [A-037](team-a-tasks.md#a-037--tool-pinning-tool-integrity-policy-and-canary-quarantine) | Tool pinning, tool-integrity policy and canary quarantine | P0 | L | **C-014**, A-016 | REVIEW |
 | [A-039](team-a-tasks.md#a-039--vip-protection-and-destructive-actions-policies) | VIP-protection and destructive-actions policies | P0 | M | A-016, A-015 | NOT_STARTED |
 | | **Phase 5: Approval and audit** | | | | |
 | [A-042](team-a-tasks.md#a-042--approval-semantics-revalidation-and-approved-execution) | Approval semantics, revalidation and approved execution | P0 | L | A-004, A-018, A-015, **B-032** | NOT_STARTED |
@@ -103,12 +103,12 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [B-015](team-b-tasks.md#b-015--cloudwatch-alarms) | CloudWatch alarms | P1 | S | B-010 | NOT_STARTED |
 | [B-032](team-b-tasks.md#b-032--approval-persistence-state-machine-and-approver-validation) | Approval persistence, state machine and approver validation | P0 | L | **A-004**, B-007 | NOT_STARTED |
 | | **Phase 6: Workspace** | | | | |
-| [B-016](team-b-tasks.md#b-016--workspace-shell-navigation-and-safe-rendering) | Workspace shell, navigation and safe rendering | P0 | M | B-004 | NOT_STARTED |
+| [B-016](team-b-tasks.md#b-016--workspace-shell-navigation-and-safe-rendering) | Workspace shell, navigation and safe rendering | P0 | M | B-004 | REVIEW |
 | [B-019](team-b-tasks.md#b-019--decision-and-runtime-activity-views) | Decision and runtime activity views | P0 | L | B-013, B-016 | NOT_STARTED |
 | [B-021](team-b-tasks.md#b-021--approval-queue-and-actions) | Approval queue and actions | P0 | L | B-012, B-016 | NOT_STARTED |
 | [B-023](team-b-tasks.md#b-023--audit-and-evidence-timeline) | Audit and Evidence timeline | P0 | M | B-013, B-016 | NOT_STARTED |
 | [B-024](team-b-tasks.md#b-024--workspace-integration-with-the-real-agent-backend) | Workspace integration with the real agent backend | P0 | M | B-019, B-021, B-023, **A-042** | NOT_STARTED |
-| [B-025](team-b-tasks.md#b-025--landing-page) | Landing page | P1 | M | B-004 | NOT_STARTED |
+| [B-025](team-b-tasks.md#b-025--landing-page) | Landing page | P1 | M | B-004 | REVIEW |
 | | **Phase 7: Test and submit** | | | | |
 | [B-028](team-b-tasks.md#b-028--public-deployment-readiness) | Public deployment readiness | P0 | M | B-024 | NOT_STARTED |
 | [B-030](team-b-tasks.md#b-030--aws-documentation-as-built) | AWS documentation as built | P1 | S | B-028 | NOT_STARTED |
@@ -128,7 +128,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [C-002](team-c-tasks.md#c-002--bedrock-model-and-knowledge-base-source) | Bedrock model and Knowledge Base source | P0 | M | **B-003** | NOT_STARTED |
 | | **Phase 1: Core runtime** | | | | |
 | [C-014](team-c-tasks.md#c-014--tool-definitions-and-manifest) | Tool definitions and manifest | P0 | M | **A-003** | IN_PROGRESS |
-| [C-029](team-c-tasks.md#c-029--mcp-server-protocol-surface) | MCP server protocol surface | P0 | L | **A-003**, C-014 | NOT_STARTED |
+| [C-029](team-c-tasks.md#c-029--mcp-server-protocol-surface) | MCP server protocol surface | P0 | L | **A-003**, C-014 | IN_PROGRESS |
 | | **Phase 2: Agent runtime** | | | | |
 | [C-004](team-c-tasks.md#c-004--ec2-host-docker-isolation-and-egress-proxy) | EC2 host, Docker isolation and egress proxy | P0 | L | **B-003**, C-001 | NOT_STARTED |
 | [C-006](team-c-tasks.md#c-006--vantar-link-sessions-forwarding-and-lifecycle) | vantar-link: sessions, forwarding and lifecycle | P0 | L | **A-013**, **A-003**, C-001 | NOT_STARTED |

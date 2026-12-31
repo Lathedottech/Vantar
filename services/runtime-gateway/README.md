@@ -87,3 +87,22 @@ Fields the schema does not have. Nothing below is emitted; each needs a `contrac
 - Quarantine scope (D-051) follows A-037. The in-memory quarantine store and audit sink do not survive restarts or share state across Lambda instances.
 - `data` from an adapter is passed through as is. Minimizing it is the adapter's job.
 - After approval (A-042) the gateway must revalidate and issue a grant with `approvalId`. That is not in this task.
+
+## Approved execution (A-042)
+`createApprovedExecution(deps).execute({ approvalId, approverIdentity })` in `src/approved-execution.ts`. It never throws and fails closed.
+1. Load the record. It must be `APPROVED` (B-032 does PENDING to APPROVED/REJECTED), not expired (injected clock), and `approverIdentity` must equal `resolvedBy` and differ from the agent and the ticket requester (session delegated identity, case-insensitive).
+2. `ApprovalStateStore.claimForExecution` (compare and set, exactly one winner). A durable store must do it as one conditional write.
+3. Revalidate from current server data: session record, `ticketTenant`, registries in `deps.authority`, quarantine, pins, the live tool hash (`presentedDefinitionHash`) and the current policy set. It recomputes the argument digest and the binding digest and requires both to equal the approval's. Policy version change, changed arguments, a different tool, a BLOCK (owner change, device removed, tenant mismatch, tool hash change with quarantine), or a different approval rule (when `ruleIds` is stored) discard the approval (`BLOCKED`). Result must be REQUIRE_APPROVAL (same rule) or ALLOW.
+4. Audit: `approval.revalidated` (PASSED or FAILED, plus a `policy.decision` BLOCK with reasons on failure), `approval.consumed`, grant with `approvalId`, `execution.started`, one adapter call, `execution.outcome`. Final state `EXECUTED`, `FAILED` or `BLOCKED`. An expired approval gets `approval.resolved` EXPIRED.
+Every audit write before the adapter call must succeed, or nothing executes and the approval is closed `FAILED` (a transient audit fault costs the approval; a new request is needed). Refusals before the claim (wrong approver, requester as approver, pending, rejected) change no state.
+The result is a `VantarToolResult`: `ALLOW`/`COMPLETED` after execution, `BLOCK`/`BLOCKED` for refusals, `REJECTED`/`EXPIRED`/`PENDING_APPROVAL` for those states.
+### Contract gaps (A-042)
+13. `ApprovalRecord` has no request snapshot. The tool id and arguments are not in it, so `RequestSnapshotSource` supplies them (and optionally the approving rule ids). The composition root or B-032 must store them with the approval. The gateway pipeline does not store them yet.
+14. `ApprovalRecord` has no "claimed" or "discarded" state. Claiming is store-internal; discard uses `BLOCKED`, failure before or during execution uses `FAILED`.
+15. The approver's role is not passed in. `approval.consumed` uses the fixed role `Approver` (`APPROVER_ROLE`).
+16. A-015 and A-030 disagree on wipe arguments. The builder accepts only `managedDeviceId`; the contract `DeviceWipeArguments` and the handler require `reason` too. A wipe through the real pipeline therefore reaches the handler with a valid approval-bound grant and is refused with `PARAMS_NOT_POLICY_FIXED`. A real dry-run wipe needs the builder or the contract to change (contract-change issue).
+17. Capability composition (A-036) is not wired into the pipeline, so revalidation does not run it either.
+### Owner decisions (A-042)
+- Session expiry is not checked at execution (an approval may outlive the session); a `CLOSED` session refuses.
+- The approval record is burned by any failure after the claim, including a failed audit write. No retry.
+- `RETRY_LATER`, `DENIED` and `ERROR` adapter answers close the approval as `FAILED`.

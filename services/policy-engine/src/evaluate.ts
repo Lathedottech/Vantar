@@ -311,7 +311,7 @@ function run(policySet: PolicySet, context: unknown, facts: unknown, clock: Cloc
   let expectedTenantId: string | undefined;
   if (options !== undefined) {
     const o = plain(options, "options");
-    exactKeys(o, [], ["expectedTenantId"], "options");
+    exactKeys(o, [], ["expectedTenantId", "requiredPolicyIds"], "options");
     if (o.expectedTenantId !== undefined) expectedTenantId = str(o.expectedTenantId, "expectedTenantId", 128);
   }
   if (i.policyVersion !== policySet.version) {
@@ -390,6 +390,12 @@ export function evaluateDetailed(policySet: PolicySet, context: AuthorityContext
   }
   if (!loaded) return blocked(requestId, version, "R-fail-closed-policy-set", "No valid policy set.");
   try {
+    const req: unknown = (options as unknown as Obj | undefined)?.requiredPolicyIds;
+    if (req !== undefined) {
+      if (!Array.isArray(req) || req.some((r) => typeof r !== "string") || req.some((r) => !policySet.policies.some((p) => p.policyId === r))) {
+        return blocked(requestId, version, "R-fail-closed-missing-policy", "A required policy is not loaded.");
+      }
+    }
     return run(policySet, context, facts, clock, options);
   } catch {
     return blocked(requestId, version, "R-fail-closed-error", "The request could not be evaluated.");

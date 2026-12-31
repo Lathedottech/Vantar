@@ -79,7 +79,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] A request without a valid token is rejected. Logs hold no tokens or argument values.
 
 ### B-013 · Audit persistence, reader and chain verification
-`Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **A-004**, B-007 · Replaces: TASK-207, TASK-504, TASK-507, A-017, A-047 · Labels: team-b, aws, backend, security, testing`
+`Phase 1 · P0 · L · MVP_REQUIRED · IN_PROGRESS · Depends: **A-004**, B-007 · Replaces: TASK-207, TASK-504, TASK-507, A-017, A-047 · Labels: team-b, aws, backend, security, testing`
 **Objective and scope:** Implement the audit writer to A's contract (six categories, sequence, per-request hash chain, conditional puts, pre-execution write failure gives `BLOCK`, `AUDIT_GAP` alarm for a failed outcome write), the read-only reader and queries by request, session and time, and the chain verifier. Includes SEC-15 and SEC-16 tests.
 **Deliverables:** `packages/audit-events` implementation, reader function, tests.
 - [ ] Hash vectors from A-004 pass. A changed or removed event is detected. Writers have `PutItem` only.
@@ -230,12 +230,12 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs), B-016 (PR #28, sign-in and navigation) and B-025 (PR #35, landing page). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
+As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs), B-016 (PR #28, sign-in and navigation) and B-025 (PR #35, landing page). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance) and B-013 (part 1, the audit-events package, in review; part 2, the DynamoDB port and reader Lambda, after B-007).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 19 |
-| IN_PROGRESS | 1 |
+| NOT_STARTED | 18 |
+| IN_PROGRESS | 2 |
 | BLOCKED | 0 |
 | REVIEW | 4 |
 | DONE | 4 |

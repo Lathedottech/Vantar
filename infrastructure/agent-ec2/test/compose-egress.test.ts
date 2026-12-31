@@ -13,7 +13,7 @@ const squid = read("egress/squid.conf");
 
 /** Splits the services block into { name: text } by two-space indented keys. */
 function services(): Record<string, string> {
-  const block = compose.slice(compose.indexOf("\nservices:\n") + 11, compose.indexOf("\nvolumes:\n"));
+  const block = compose.slice(compose.indexOf("\nservices:\n") + 11);
   const out: Record<string, string> = {};
   for (const part of block.split(/\n(?=  [a-z-]+:\n)/)) {
     const name = /^\s*([a-z-]+):/.exec(part)?.[1];

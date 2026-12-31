@@ -70,11 +70,13 @@ Progress: CDK stack, compose project, egress proxy and allowlists in `infrastruc
 - [ ] The agent token is a Docker secret, not in an image layer or the repository. A run over budget is stopped and the session closed with a reason.
 
 ### C-007 · OpenClaw container, Bedrock and tool exposure
-`Phase 2 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: C-002, C-004, C-014 · Replaces: TASK-302, C-008 · Labels: team-c, agent-runtime, security`
+`Phase 2 · P0 · L · MVP_REQUIRED · IN_PROGRESS · Depends: C-002, C-004, C-014 · Replaces: TASK-302, C-008 · Labels: team-c, agent-runtime, security`
 **Objective and scope:** Pinned OpenClaw in a non-root container, Bedrock provider with the credential option chosen in C-001, Gateway bound to localhost, telemetry off, memory off. Allow only the Vantar MCP tools, deny every built-in execution, file, web, browser, messaging, automation, plugin, node and session-spawn tool, allow only the `sd-support` skill.
 **Deliverables:** Dockerfile, rendered configuration, pinned version record.
 - [ ] The agent completes a prompt through Bedrock. The tool list shows exactly the approved Vantar tools. A request for shell, file write or web fetch produces no such call.
 - [ ] The container holds no Microsoft credential and no AWS credential beyond the approved option.
+
+Progress: image, config and Bedrock credential refresher in `infrastructure/agent-ec2/openclaw/`, `agent/sd-support/config/openclaw.json` and `infrastructure/agent-ec2/host/`. Interim model Haiku 4.5 (Haiku 5.5 not yet enabled by AWS). Local runs: the model is offered exactly the 8 Vantar tools, and Bedrock calls go through the proxy and are signed with the refreshed keys. A real Bedrock answer waits for the deployed host.
 
 ### C-009 · MCP client connection and first mediated call
 `Phase 2 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: C-006, C-007, C-029, **A-019**, **B-010** · Replaces: TASK-303, C-011 · Labels: team-c, agent-runtime, testing`

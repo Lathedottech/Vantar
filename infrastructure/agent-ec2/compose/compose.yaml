@@ -59,7 +59,12 @@ services:
     build: ../../../apps/agent-host
     image: vantar/vantar-link:local
     mem_limit: 256m
-    depends_on: [egress-proxy]
+    # Start runs only once the OpenClaw Gateway answers its health check, so no ticket fails at boot.
+    depends_on:
+      egress-proxy:
+        condition: service_started
+      openclaw:
+        condition: service_healthy
     networks:
       agent_internal:
         ipv4_address: 172.30.10.11
@@ -78,24 +83,33 @@ services:
 
   openclaw:
     <<: *hardening
-    # Built and pinned in C-007. Unset means compose refuses to start.
-    image: ${OPENCLAW_IMAGE:?set OPENCLAW_IMAGE (built in C-007)}
+    # C-007: pinned OpenClaw with the baked-in workspace, config and Bedrock plugin.
+    build:
+      context: ../../..
+      dockerfile: infrastructure/agent-ec2/openclaw/Dockerfile
+    image: ${OPENCLAW_IMAGE:-vantar/openclaw:2026.12.15-c007}
     mem_limit: 1536m
-    depends_on: [egress-proxy, vantar-link]
+    depends_on: [egress-proxy]
+    # The image checks every 180 s; vantar-link waits on this, so check often while starting.
+    healthcheck:
+      test: ["CMD", "node", "/app/dist/docker-healthcheck.js"]
+      interval: 10s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
     networks:
       agent_internal:
         ipv4_address: 172.30.10.10
     secrets: [openclaw_gateway_token, link_mcp_token]
-    # The Bedrock credential option is decided in C-007 (openclaw-architecture section 5).
-    # IMDS is unreachable from here (hop limit 1 and the DOCKER-USER drop rule).
+    # Bedrock credential (C-007, option B variant): short-lived keys of vantar-agent-bedrock-role,
+    # written by the host refresher into this directory. IMDS stays unreachable from here.
     environment:
       NODE_USE_ENV_PROXY: "1"
       HTTPS_PROXY: http://egress-proxy:3128
       HTTP_PROXY: http://egress-proxy:3128
       NO_PROXY: vantar-link,localhost,127.0.0.1
-      AWS_REGION: eu-central-1
     volumes:
-      - openclaw_state:/home/node/.openclaw
-
-volumes:
-  openclaw_state: {}
+      - ${BEDROCK_CREDENTIALS_DIR:-/opt/vantar/bedrock}:/run/bedrock:ro
+      # Anonymous volume, seeded from the image (it holds the pinned plugin). Deploy with
+      # "up -d -V" so a new image always starts from fresh state.
+      - /home/node/.openclaw

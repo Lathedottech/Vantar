@@ -19,6 +19,13 @@ function rolePolicyStatements(t: Template): any[] {
   return Object.values(t.findResources("AWS::IAM::Policy")).flatMap((p: any) => p.Properties.PolicyDocument.Statement);
 }
 
+/** Statements of the inline policy attached to the role whose logical id starts with prefix. */
+function statementsOf(t: Template, prefix: string): any[] {
+  return Object.values(t.findResources("AWS::IAM::Policy"))
+    .filter((p: any) => p.Properties.Roles.some((r: any) => String(r.Ref).startsWith(prefix)))
+    .flatMap((p: any) => p.Properties.PolicyDocument.Statement);
+}
+
 test("IMDSv2 is required with hop limit 1", () => {
   template.hasResourceProperties("AWS::EC2::Instance", {
     MetadataOptions: { HttpTokens: "required", HttpPutResponseHopLimit: 1, HttpEndpoint: "enabled" },
@@ -45,21 +52,36 @@ test("security group has no inbound rule and only HTTPS outbound", () => {
   template.resourceCountIs("AWS::EC2::SecurityGroupIngress", 0);
 });
 
-test("instance role allows only SSM core, its log group and Bedrock invoke", () => {
+test("instance role allows only SSM core, its log group and assuming the Bedrock role", () => {
   template.hasResourceProperties("AWS::IAM::Role", {
     RoleName: "vantar-agent-instance-role",
     ManagedPolicyArns: [Match.objectLike({ "Fn::Join": Match.arrayWith([Match.arrayWith([Match.stringLikeRegexp("AmazonSSMManagedInstanceCore")])]) })],
   });
-  const allowed = rolePolicyStatements(template)
-    .filter((s) => s.Effect === "Allow")
-    .flatMap((s) => [s.Action].flat());
-  for (const action of allowed) {
-    assert.match(action, /^(logs:(CreateLogStream|PutLogEvents|DescribeLogStreams)|bedrock:InvokeModel(WithResponseStream)?)$/, action);
+  const allowed = statementsOf(template, "AgentInstanceRole").filter((s) => s.Effect === "Allow");
+  for (const action of allowed.flatMap((s) => [s.Action].flat())) {
+    assert.match(action, /^(logs:(CreateLogStream|PutLogEvents|DescribeLogStreams)|sts:AssumeRole)$/, action);
   }
+  const assume = allowed.find((s) => s.Sid === "AssumeBedrockRole");
+  assert.deepEqual(assume.Resource, { "Fn::GetAtt": [Object.keys(template.findResources("AWS::IAM::Role")).find((k) => k.startsWith("AgentBedrockRole")), "Arn"] });
+});
+
+test("Bedrock role: only Bedrock invoke, trusted only by the instance role, 1-hour sessions", () => {
+  const roles = template.findResources("AWS::IAM::Role");
+  const [id, role] = Object.entries(roles).find(([k]) => k.startsWith("AgentBedrockRole")) as [string, any];
+  const instanceRoleId = Object.keys(roles).find((k) => k.startsWith("AgentInstanceRole"));
+  assert.equal(role.Properties.RoleName, "vantar-agent-bedrock-role");
+  assert.equal(role.Properties.MaxSessionDuration, 3600);
+  assert.equal(role.Properties.ManagedPolicyArns, undefined);
+  const trust = role.Properties.AssumeRolePolicyDocument.Statement;
+  assert.equal(trust.length, 1);
+  assert.deepEqual(trust[0].Principal, { AWS: { "Fn::GetAtt": [instanceRoleId, "Arn"] } });
+  const actions = statementsOf(template, "AgentBedrockRole").flatMap((s) => [s.Action].flat());
+  for (const action of actions) assert.match(action, /^bedrock:InvokeModel(WithResponseStream)?$/, action);
+  assert.ok(id);
 });
 
 test("instance role explicitly denies Secrets Manager, KMS, Lambda, API Gateway, DynamoDB, S3 and IAM", () => {
-  const deny = rolePolicyStatements(template).find((s) => s.Effect === "Deny");
+  const deny = statementsOf(template, "AgentInstanceRole").find((s) => s.Effect === "Deny");
   assert.ok(deny);
   assert.deepEqual(new Set(deny.Action), new Set(["secretsmanager:*", "kms:*", "lambda:*", "execute-api:*", "dynamodb:*", "s3:*", "iam:*"]));
   assert.equal(deny.Resource, "*");
@@ -88,6 +110,16 @@ test("settings fail closed", () => {
   assert.throws(() => readSettings(() => undefined, {}), /account/);
   assert.throws(() => synth({ region: "us-east-1" }), /eu-central-1/);
   assert.throws(() => synth({ instanceType: "m5.24xlarge" }), /instanceType/);
+});
+
+test("user data installs the Bedrock key refresher for the Bedrock role", () => {
+  const [instance] = Object.values(template.findResources("AWS::EC2::Instance")) as any[];
+  const script = JSON.stringify(instance.Properties.UserData);
+  assert.match(script, /--role-arn arn:aws:iam::000000000000:role\/vantar-agent-bedrock-role/);
+  assert.match(script, /--duration-seconds 3600/);
+  assert.match(script, /OnUnitActiveSec=20min/);
+  assert.match(script, /chmod 0400/);
+  assert.doesNotMatch(script, /__REGION__|__ROLE_ARN__/);
 });
 
 test("user data verifies the compose download and blocks container access to IMDS", () => {

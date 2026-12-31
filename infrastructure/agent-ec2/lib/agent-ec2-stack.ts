@@ -1,4 +1,6 @@
-import { CfnOutput, RemovalPolicy, Stack, Tags } from "aws-cdk-lib";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { CfnOutput, Duration, RemovalPolicy, Stack, Tags } from "aws-cdk-lib";
 import type { StackProps } from "aws-cdk-lib";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as iam from "aws-cdk-lib/aws-iam";
@@ -11,12 +13,15 @@ import type { AgentEc2Settings, ModelGrant } from "./config.ts";
  * - VPC with one public subnet, no NAT, no inbound rules, egress 443 only.
  * - IMDSv2 required with hop limit 1, so containers behind the Docker bridge cannot reach it.
  * - SSM Session Manager instead of SSH: no key pair, no port 22.
- * - Instance role: SSM core, its own log group, Bedrock invoke on named models only,
- *   and an explicit deny on Secrets Manager, KMS, Lambda, API Gateway, DynamoDB, S3 and IAM.
+ * - Instance role: SSM core, its own log group, and assuming the Bedrock role only. Explicit deny on
+ *   Secrets Manager, KMS, Lambda, API Gateway, DynamoDB, S3 and IAM.
+ * - Bedrock role (C-007): Bedrock invoke on named models only. A host timer assumes it every 20 minutes
+ *   and writes 1-hour keys for the OpenClaw container, which cannot reach IMDS itself.
  */
 export class AgentEc2Stack extends Stack {
   readonly instance: ec2.Instance;
   readonly role: iam.Role;
+  readonly bedrockRole: iam.Role;
 
   constructor(scope: Construct, id: string, settings: AgentEc2Settings, props: StackProps = {}) {
     super(scope, id, { ...props, env: { account: settings.account, region: settings.region } });
@@ -49,7 +54,7 @@ export class AgentEc2Stack extends Stack {
     this.role = new iam.Role(this, "AgentInstanceRole", {
       roleName: "vantar-agent-instance-role",
       assumedBy: new iam.ServicePrincipal("ec2.amazonaws.com"),
-      description: "Vantar agent host (C-004). Bedrock invoke on named models, SSM, own log group. Nothing else.",
+      description: "Vantar agent host (C-004). SSM, own log group, assume the Bedrock role. Nothing else.",
       managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName("AmazonSSMManagedInstanceCore")],
     });
     this.role.addToPolicy(
@@ -59,9 +64,19 @@ export class AgentEc2Stack extends Stack {
         resources: [logGroup.logGroupArn, `${logGroup.logGroupArn}:log-stream:*`],
       }),
     );
-    settings.models.forEach((model, i) => {
-      for (const statement of bedrockStatements(model, settings, i)) this.role.addToPolicy(statement);
+
+    this.bedrockRole = new iam.Role(this, "AgentBedrockRole", {
+      roleName: BEDROCK_ROLE_NAME,
+      assumedBy: new iam.ArnPrincipal(this.role.roleArn),
+      maxSessionDuration: Duration.hours(1),
+      description: "Claw-SD-01 model access (C-007). Bedrock invoke on named models only.",
     });
+    settings.models.forEach((model, i) => {
+      for (const statement of bedrockStatements(model, settings, i)) this.bedrockRole.addToPolicy(statement);
+    });
+    this.role.addToPolicy(
+      new iam.PolicyStatement({ sid: "AssumeBedrockRole", actions: ["sts:AssumeRole"], resources: [this.bedrockRole.roleArn] }),
+    );
     this.role.addToPolicy(
       new iam.PolicyStatement({
         sid: "DenyOutsideAgentScope",
@@ -84,7 +99,7 @@ export class AgentEc2Stack extends Stack {
       blockDevices: [
         { deviceName: "/dev/xvda", volume: ec2.BlockDeviceVolume.ebs(20, { encrypted: true, volumeType: ec2.EbsDeviceVolumeType.GP3 }) },
       ],
-      userData: hostUserData(settings.region, logGroup.logGroupName),
+      userData: hostUserData(settings.region, logGroup.logGroupName, `arn:aws:iam::${settings.account}:role/${BEDROCK_ROLE_NAME}`),
       userDataCausesReplacement: true,
     });
     // Hop limit 1 is the control that keeps containers away from the instance credentials.
@@ -116,11 +131,17 @@ export function bedrockStatements(model: ModelGrant, settings: AgentEc2Settings,
   ];
 }
 
+export const BEDROCK_ROLE_NAME = "vantar-agent-bedrock-role";
+const HOST_DIR = join(import.meta.dirname, "..", "host");
 const COMPOSE_VERSION = "v5.8.1";
 const COMPOSE_SHA256 = "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359";
 
 /** Host setup only. The compose project and secrets are installed later through SSM (README, "Deploy"). */
-export function hostUserData(region: string, logGroupName: string): ec2.UserData {
+export function hostUserData(region: string, logGroupName: string, bedrockRoleArn: string): ec2.UserData {
+  const refresher = readFileSync(join(HOST_DIR, "vantar-bedrock-credentials.sh"), "utf8")
+    .replace(/\r\n/g, "\n")
+    .replaceAll("__REGION__", region)
+    .replaceAll("__ROLE_ARN__", bedrockRoleArn);
   const ud = ec2.UserData.forLinux();
   ud.addCommands(
     "set -euo pipefail",
@@ -156,7 +177,32 @@ EOF`,
     "systemctl daemon-reload",
     "systemctl enable --now docker",
     "systemctl enable --now vantar-imds-block",
-    "install -d -m 0750 /opt/vantar /opt/vantar/secrets",
+    "install -d -m 0750 /opt/vantar",
+    // Containers run as uid 1000 (node) and read their secret files and Bedrock keys as that user.
+    "install -d -m 0500 -o 1000 -g 1000 /opt/vantar/secrets /opt/vantar/bedrock",
+    // C-007: short-lived Bedrock keys for OpenClaw (host/vantar-bedrock-credentials.sh).
+    "cat > /usr/local/sbin/vantar-bedrock-credentials <<'VANTAR_EOF'",
+    refresher.trimEnd(),
+    "VANTAR_EOF",
+    "chmod 0700 /usr/local/sbin/vantar-bedrock-credentials",
+    "cat > /etc/systemd/system/vantar-bedrock-credentials.service <<'EOF'",
+    "[Unit]",
+    "Description=Refresh the Claw-SD-01 Bedrock keys",
+    "[Service]",
+    "Type=oneshot",
+    "ExecStart=/usr/local/sbin/vantar-bedrock-credentials",
+    "EOF",
+    "cat > /etc/systemd/system/vantar-bedrock-credentials.timer <<'EOF'",
+    "[Unit]",
+    "Description=Refresh the Claw-SD-01 Bedrock keys every 20 minutes",
+    "[Timer]",
+    "OnBootSec=30s",
+    "OnUnitActiveSec=20min",
+    "[Install]",
+    "WantedBy=timers.target",
+    "EOF",
+    "systemctl daemon-reload",
+    "systemctl enable --now vantar-bedrock-credentials.timer",
   );
   return ud;
 }

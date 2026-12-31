@@ -1,0 +1,6 @@
+# AWS SDK shared config for the OpenClaw container (C-007).
+# Credentials: short-lived keys of vantar-agent-bedrock-role (Bedrock invoke on named models only),
+# written by the host every 20 minutes. The SDK re-runs credential_process before they expire.
+[default]
+region = eu-central-1
+credential_process = /bin/cat /run/bedrock/credentials.json

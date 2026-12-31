@@ -82,7 +82,7 @@ Ending: the thesis, Declared Permissions ≠ Effective Authority, and the taglin
 
 ## 3. Category recommendation
 
-Options: `#workplace-efficiency` and `#commercial-potential`. The tag definitions have not been verified (R7).
+The official page (checked 2026-12-16, see [judging-criteria](../07-submission/judging-criteria.md) section 4) lists five tags: `#workplace-efficiency`, `#daily-life-enhancement`, `#commercial-potential`, `#social-good` and `#personal-expression`.
 
 | Factor | #workplace-efficiency | #commercial-potential |
 |---|---|---|
@@ -134,9 +134,9 @@ Record real runs. Rehearse three times. Keep a recorded fallback in case the liv
 
 At least 500 words, verified by count. Structure: the question, the gap between declared permissions and Effective Authority, how Vantar works, the three scenarios, what was built on AWS, what is not done, what was learned. Outline in [article-outline](../07-submission/article-outline.md). Owner: C, reviewed by A for technical accuracy and by B (C-031).
 
-### 4.6 Cost disclosure
+### 4.6 Cost disclosure (required)
 
-If disclosure is required or useful: list the AWS services used, which are covered by the Amplify plan and which are not (EC2, Bedrock, API Gateway, Secrets Manager, KMS and CloudWatch bill separately), what credits were applied, and the measured cost of the demo period. Estimates are not shown as measurements. See [cost-estimates](../02-aws/cost-estimates.md). Whether disclosure is required is unverified.
+The official page requires the article to say what the app costs to run (see [submission-checklist](../07-submission/submission-checklist.md) R6). List the AWS services used, which are covered by the Amplify plan and which are not (EC2, Bedrock, API Gateway, Secrets Manager, KMS and CloudWatch bill separately), what credits were applied, and the measured cost of the demo period. Estimates are not shown as measurements. See [cost-estimates](../02-aws/cost-estimates.md).
 
 ### 4.7 Final validation checklist
 

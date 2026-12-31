@@ -1,0 +1,54 @@
+{
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "c001-local": {
+        "baseUrl": "http://c001-mcp:3333/v1",
+        "api": "openai-completions",
+        "auth": "none",
+        "models": [
+          {
+            "id": "test-model",
+            "name": "C-001 local fake model",
+            "reasoning": false,
+            "input": ["text"],
+            "contextWindow": 8192,
+            "maxTokens": 256,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            }
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "c001-local/test-model"
+      }
+    }
+  },
+  "tools": {
+    "profile": "minimal",
+    "alsoAllow": ["bundle-mcp"],
+    "toolSearch": false,
+    "deny": ["group:openclaw"]
+  },
+  "mcp": {
+    "servers": {
+      "c001-dummy": {
+        "url": "http://c001-mcp:3333/mcp",
+        "transport": "streamable-http",
+        "headers": {
+          "X-C001-Test": "fixture-only"
+        },
+        "connectionTimeoutMs": 3000,
+        "requestTimeoutMs": 5000
+      }
+    }
+  }
+}

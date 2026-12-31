@@ -14,6 +14,8 @@ export type TargetType = "user" | "device" | "kb-query" | "ticket" | "approval";
 export interface DelegatedIdentity {
   upn: string;
   objectId?: string;
+  /** Requester tenant from the ticket record (D-071). Never from the agent. */
+  tenantId?: string;
   assertedBy: "vantar-ticket-registry";
 }
 export interface SessionContext {
@@ -35,6 +37,8 @@ export interface BuilderInput {
 }
 export interface AuthorityContext {
   requestId: string;
+  tenantId: string;
+  agentTenantId: string;
   agentId: string;
   sessionId: string;
   taskId: string;
@@ -42,7 +46,7 @@ export interface AuthorityContext {
   toolId: string;
   toolDefinitionHash: string;
   operation: OperationId;
-  targetResource: { type: TargetType; id: string; attributes?: Record<string, string> };
+  targetResource: { type: TargetType; id: string; tenantId?: string; attributes?: Record<string, string> };
   capabilities: string[];
   sessionCapabilities: string[];
   policyVersion: string;

@@ -51,7 +51,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] Each audit category has valid and invalid samples. Hash vectors are fixed. Milestone M1 criteria are met.
 
 ### A-007 · Policy format and engine decision
-`Phase 0 · P0 · M · MVP_REQUIRED · REVIEW · Depends: A-003 · Replaces: TASK-104 · Labels: team-a, architecture, security`
+`Phase 0 · P0 · M · MVP_REQUIRED · DONE · Depends: A-003 · Replaces: TASK-104 · Labels: team-a, architecture, security`
 **Objective and scope:** Choose the evaluation technology (custom evaluator, OPA or Cedar) and define the schema for the four policy files.
 **Deliverables:** ADR, `policies/` schema, four skeleton files.
 - [ ] ADR lists rejected options and states the determinism guarantee. Skeletons validate.
@@ -79,21 +79,21 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [x] A session token cannot be used for another ticket.
 
 ### A-015 · Authority Context and protected resource resolution
-`Phase 1 · P0 · L · MVP_REQUIRED · REVIEW · Depends: A-003, A-013 · Replaces: TASK-111, TASK-203, A-010, A-027 · Labels: team-a, security, backend`
+`Phase 1 · P0 · L · MVP_REQUIRED · DONE · Depends: A-003, A-013 · Replaces: TASK-111, TASK-203, A-010, A-027 · Labels: team-a, security, backend`
 **Objective and scope:** Build the Authority Context with server-set fields. Resolve ticket owner, protected identity, device owner and eligible test device from Vantar registries with no Microsoft call for ownership. Include unit fixtures.
 **Deliverables:** `services/authority-engine` context and resolver modules, registries loader, tests.
 - [ ] Model-supplied identity, capabilities and policy version are ignored. Unverifiable fields give `BLOCK`.
 - [ ] A request for Megan is refused with no Graph call. A device outside the registry is not eligible.
 
 ### A-016 · Policy Engine core with ticket-ownership policy
-`Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: A-007, A-015 · Replaces: TASK-204, A-048 · Labels: team-a, security, backend, testing`
+`Phase 1 · P0 · L · MVP_REQUIRED · DONE · Depends: A-007, A-015 · Replaces: TASK-204, A-048 · Labels: team-a, security, backend, testing`
 **Objective and scope:** Deterministic evaluation, precedence (`BLOCK`, then `REQUIRE_APPROVAL`, then `ALLOW`), default deny, injected clock, the `ticket-ownership` policy, table-driven and property tests.
 **Deliverables:** `services/policy-engine`, `policies/ticket-ownership.yaml`, tests.
 - [ ] Identical input and version give identical output. No allow rule gives `BLOCK`. All alias, case and encoding variants of a non-owner give `BLOCK`.
 - [ ] At least 90 percent line and branch coverage for the authority and policy packages.
 
 ### A-018 · Grant signing and verification
-`Phase 1 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: A-004 · Replaces: TASK-206 · Labels: team-a, security, backend`
+`Phase 1 ┬Ě P0 ┬Ě M ┬Ě MVP_REQUIRED ┬Ě REVIEW ┬Ě Depends: A-004 ┬Ě Replaces: TASK-206 ┬Ě Labels: team-a, security, backend`
 **Objective and scope:** Create and verify grants (KMS HMAC with a local test double), expiry, binding to request, operation, target and parameters digest, single-use tracking.
 **Deliverables:** grant library, tests.
 - [ ] Forged, expired, replayed, wrong-operation and wrong-target grants are rejected. Comparison is constant time.
@@ -148,7 +148,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 ### Phase 4: Advanced authority enforcement
 
 ### A-035 · Effective Authority Evaluator
-`Phase 4 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: A-015 · Replaces: TASK-203 · Labels: team-a, security, backend, testing`
+`Phase 4 · P0 · L · MVP_REQUIRED · REVIEW · Depends: A-015 · Replaces: TASK-203 · Labels: team-a, security, backend, testing`
 **Objective and scope:** Compute the authority a request would exercise from operation, target, delegated identity and task, and expose it to policy and to the decision record. Includes tests.
 **Deliverables:** evaluator, tests.
 - [ ] The decision record lists effective authority as operation and resource pairs. The same operation gives different results for the ticket owner and a non-owner.
@@ -160,7 +160,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] A sequence allowed alone gives a higher decision in combination. A property test shows composition never lowers a decision.
 
 ### A-037 · Tool pinning, tool-integrity policy and canary quarantine
-`Phase 4 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **C-014**, A-016 · Replaces: TASK-201, A-038, A-041 · Labels: team-a, security, backend`
+`Phase 4 · P0 · L · MVP_REQUIRED · REVIEW · Depends: **C-014**, A-016 · Replaces: TASK-201, A-038, A-041 · Labels: team-a, security, backend`
 **Objective and scope:** Canonical JSON form and SHA-256 hashes with a pinned approved-hash artifact. Verification at `tools/list` and every call. Strict validation against the approved schema. The `tool-integrity` policy and quarantine state (scope decision U11). Canary tool class: any call is `BLOCKED`, high-severity audit, quarantine per policy, synthetic data only.
 **Deliverables:** hashing code, pinned artifact, policy file, quarantine state, canary registry entry, tests.
 - [ ] A changed description or schema is detected with fixed test vectors. Later calls to a quarantined target are blocked. Both hashes are in the audit.

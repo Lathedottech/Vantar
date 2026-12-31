@@ -1,0 +1,104 @@
+/* Landing page (B-025). Tailwind without preflight, so the sign-in form and the Workspace keep their look.
+   Utilities are not layered, so they win over the element rules in styles.css. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-ink: #050509;
+  --color-muted: #a0a0b2;
+}
+
+html:has(.vl) {
+  scroll-behavior: smooth;
+  background: #050509;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.vl) {
+    scroll-behavior: auto;
+  }
+}
+:where(.vl) :where(h1, h2, h3, h4, p, ul, ol, figure) {
+  margin: 0;
+  padding: 0;
+}
+:where(.vl) :where(ul, ol) {
+  list-style: none;
+}
+:where(.vl) :where(button, input) {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+:where(.vl) a {
+  color: inherit;
+  text-decoration: none;
+}
+.vl a:focus-visible,
+.vl button:focus-visible,
+.vl input:focus-visible {
+  outline: 2px solid #d4d4d8;
+  outline-offset: 3px;
+}
+.vl section[id] {
+  scroll-margin-top: 5rem;
+}/* The Workspace styles cap every <main> at 60rem. The landing page sets its own width per section. */
+.vl main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+/* Hero art. */
+.vl-spin,
+.vl-spin-back {
+  transform-origin: 300px 300px;
+  animation: vl-spin 40s linear infinite;
+}
+.vl-spin-back {
+  animation-duration: 60s;
+  animation-direction: reverse;
+}
+.vl-pulse {
+  animation: vl-pulse 5s ease-in-out infinite;
+}
+.vl-twinkle {
+  animation: vl-pulse 3s ease-in-out infinite;
+}
+/* A band of light that crosses the emblem, cut to its shape. */
+.vl-sheen {
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.85) 50%, transparent 58%);
+  background-size: 300% 100%;
+  mix-blend-mode: overlay;
+  mask: url("/vantar-emblem.png") center / contain no-repeat;
+  animation: vl-sheen 5s ease-in-out infinite;
+}
+@keyframes vl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes vl-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes vl-sheen {
+  0% {
+    background-position: 100% 0;
+  }
+  60%,
+  100% {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-spin,
+  .vl-spin-back,
+  .vl-pulse,
+  .vl-twinkle,
+  .vl-sheen {
+    animation: none;
+  }
+}

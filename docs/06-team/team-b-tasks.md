@@ -21,26 +21,26 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 0: Engineering foundation
 
 ### B-001 · Repository, CI and forbidden-path checks
-`Phase 0 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-106, B-002, A-021 · Labels: team-b, testing, security, documentation`
+`Phase 0 · P0 · L · MVP_REQUIRED · DONE · Depends: none · Replaces: TASK-106, B-002, A-021 · Labels: team-b, testing, security, documentation`
 **Objective and scope:** Branch protection, CODEOWNERS and templates from the review guidelines, labels and project fields, `.env.example`, `.gitignore`, CI jobs (lint, type check, unit, schema validation, secret scan, dependency audit), and checks that fail the build for Graph hosts, Graph SDKs or Microsoft credentials outside `services/execution-adapters`, `agent/` imports by services and `process.env` outside the config module (SEC-11 static, SEC-13). No deployment from CI.
 **Deliverables:** repository settings, `.github/`, CI workflows, check scripts.
 - [ ] A pull request runs all jobs. A planted fake secret and each forbidden-path violation fail CI, and removing them passes.
 - [ ] A has approved the forbidden-path rule list.
 
 ### B-003 · Amplify plan, region and budget
-`Phase 0 · P0 · S · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-107 · Labels: team-b, aws, hackathon`
+`Phase 0 · P0 · S · MVP_REQUIRED · IN_PROGRESS · Depends: none · Replaces: TASK-107 · Labels: team-b, aws, hackathon`
 **Objective and scope:** Confirm what the required Amplify Free Tier covers for this Gen 2 stack, choose the region, create an AWS Budgets alert.
 **Deliverables:** decision-log entries, budget alert.
 - [ ] The answer cites the official rules or console and the date. A budget alert exists.
 
 ### B-004 · Amplify Gen 2 scaffold, Cognito and public URL
-`Phase 0 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: B-001, B-003 · Replaces: TASK-108, TASK-601, B-009 · Labels: team-b, aws, frontend, security`
+`Phase 0 · P0 · L · MVP_REQUIRED · DONE · Depends: B-001, B-003 · Replaces: TASK-108, TASK-601, B-009 · Labels: team-b, aws, frontend, security`
 **Objective and scope:** Deploy the workspace shell on Amplify Hosting from `main`. Cognito user pool with groups `Admin`, `Approver`, `Viewer`, self sign-up off, and a procedure for short-lived judge accounts. `needs-approval`.
 **Deliverables:** deployed shell, auth definition, demo account procedure.
 - [ ] The public URL loads. An unauthenticated user reads no data. No secret is in the bundle or repository.
 
 ### B-005 · Amplify Skill evidence capture
-`Phase 0 · P0 · S · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: new · Labels: team-b, hackathon, documentation`
+`Phase 0 · P0 · S · MVP_REQUIRED · DONE · Depends: none · Replaces: new · Labels: team-b, hackathon, documentation`
 **Objective and scope:** Install and use the Amplify Skill through the AWS Agent Toolkit as required, capturing evidence at the time: commands, output, dates, the session of use and the resulting repository change.
 **Deliverables:** `docs/07-submission/evidence/` with an index.
 - [ ] Evidence has timestamps and is not reconstructed. The accepted proof format is confirmed in B-029.
@@ -52,13 +52,13 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] One entry per objective once the first related task is done.
 
 ### B-029 · Judging criteria and submission checklist
-`Phase 0 · P0 · S · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-612 · Labels: team-b, hackathon, documentation`
+`Phase 0 · P0 · S · MVP_REQUIRED · DONE · Depends: none · Replaces: TASK-612 · Labels: team-b, hackathon, documentation`
 **Objective and scope:** Verify requirements R1 to R8 and the judging weights against the official rules and keep the checklist current. Done early because it can change the plan.
 **Deliverables:** `docs/07-submission/judging-criteria.md`, `submission-checklist.md`, updated strategy document.
 - [ ] Each of R1 to R8 is marked verified with source and date, or listed as open.
 
 ### B-036 · Steering files and root documents
-`Phase 0 · P2 · S · OPTIONAL · IN_PROGRESS · Depends: none · Replaces: TASK-113, A-011 · Labels: team-b, documentation`
+`Phase 0 · P2 · S · OPTIONAL · REVIEW · Depends: none · Replaces: TASK-113, A-011 · Labels: team-b, documentation`
 **Objective and scope:** Complete the root `AGENTS.md`, the four steering files and `repository-structure.md`. README, CONTRIBUTING and SECURITY are drafted.
 **Deliverables:** the listed files.
 - [ ] No placeholder text remains in those files.
@@ -73,7 +73,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] No Vantar role can `UpdateItem` or `DeleteItem` on `AuditEvent`.
 
 ### B-010 · Gateway hosting
-`Phase 1 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: **A-003**, B-004 · Replaces: TASK-209 · Labels: team-b, aws, backend`
+`Phase 1 · P0 · M · MVP_REQUIRED · REVIEW · Depends: **A-003**, B-004 · Replaces: TASK-209 · Labels: team-b, aws, backend`
 **Objective and scope:** HTTP API with `/mcp` and `/agent/*` routes, Lambda packaging for the gateway handler, throttling, access logs without tokens, reserved concurrency, structured logs to CloudWatch. `needs-approval`.
 **Deliverables:** infrastructure definition, deployed stub endpoint.
 - [ ] A request without a valid token is rejected. Logs hold no tokens or argument values.
@@ -134,7 +134,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 6: Workspace and integration
 
 ### B-016 · Workspace shell, navigation and safe rendering
-`Phase 6 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: B-004 · Replaces: TASK-602, B-031 · Labels: team-b, frontend, security`
+`Phase 6 · P0 · M · MVP_REQUIRED · REVIEW · Depends: B-004 · Replaces: TASK-602, B-031 · Labels: team-b, frontend, security`
 **Objective and scope:** Authenticated routes, role-based navigation, responsive layout. Agent, ticket and tool text is rendered as plain text.
 **Deliverables:** `apps/workspace` shell.
 - [ ] Each role sees only its screens. Planted script text in a ticket or report renders as text and does not execute.
@@ -164,7 +164,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] A real run of each canonical scenario is visible with the expected decision.
 
 ### B-025 · Landing page
-`Phase 6 · P1 · M · MVP_REQUIRED · NOT_STARTED · Depends: B-004 · Replaces: TASK-603 · Labels: team-b, frontend, hackathon`
+`Phase 6 · P1 · M · MVP_REQUIRED · REVIEW · Depends: B-004 · Replaces: TASK-603 · Labels: team-b, frontend, hackathon`
 **Objective and scope:** Thesis, the three decisions and the scenarios, link to the Workspace. Copy from the overview. No unimplemented claims. Keep to one page.
 **Deliverables:** landing page.
 - [ ] Loads without sign-in and without secrets.
@@ -230,15 +230,15 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-11. No task is complete.
+As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs), B-016 (PR #28, sign-in and navigation) and B-025 (PR #35, landing page). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 27 |
+| NOT_STARTED | 19 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 0 |
-| DONE | 0 |
+| REVIEW | 4 |
+| DONE | 4 |
 | **Total** | **28** |
 
 | Scope class | Tasks | Person-days |
@@ -251,4 +251,4 @@ As of 2026-12-11. No task is complete.
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 5 | 3 | 0 | 4 | 0 | 3 | 6 | 2 |
 
-In progress (designs or drafts exist, nothing complete): B-036.
+No Team B task is in progress except B-003 (see the status line above).

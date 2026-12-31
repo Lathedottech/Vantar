@@ -1,6 +1,6 @@
 # ADR-0008: Policy evaluation technology
 
-Status: Proposed (task A-007). Awaiting acceptance by Team A. Closes decision D-055 once accepted.
+Status: Accepted (task A-007). Accepted by Team A (owner). Closes decision D-055.
 
 ## Context
 

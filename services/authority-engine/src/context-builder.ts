@@ -1,5 +1,6 @@
 import { lookupOperation } from "./operations.ts";
 import type {
+  AgentRegistry,
   ApprovalOwnershipSource,
   OwnedDeviceSource,
   ProtectedIdentityRegistry,
@@ -7,9 +8,14 @@ import type {
   SessionQuarantineSource,
   TestDeviceRegistry,
   ToolFactsProvider,
+  UserRegistry,
 } from "./registries.ts";
 import type { AuthorityContext, BuildResult, BuilderInput, PolicyFacts } from "./types.ts";
 export interface BuilderDeps {
+  /** Agent registration: source of context.agentTenantId. */
+  agents: AgentRegistry;
+  /** Verified user registry: source of user target tenant ids. */
+  users: UserRegistry;
   protectedIdentities: ProtectedIdentityRegistry;
   testDevices: TestDeviceRegistry;
   ownedDevices: OwnedDeviceSource;
@@ -57,6 +63,10 @@ function build(input: BuilderInput, deps: BuilderDeps): BuildResult {
   if (!id(di.upn) || (di.objectId !== undefined && !id(di.objectId)) || di.assertedBy !== "vantar-ticket-registry") {
     return block("delegated identity malformed");
   }
+  const tenantId = id(di.tenantId);
+  if (!tenantId) return block("ticket tenant missing");
+  const agentTenantId = id(deps.agents.tenantOf(s.agentId));
+  if (!agentTenantId) return block("agent tenant missing");
   if (!id(r.requestId) || !id(r.toolId)) return block("requestId or toolId missing");
   const op = lookupOperation(r.operation);
   if (!op) return block("unknown operation");
@@ -74,8 +84,9 @@ function build(input: BuilderInput, deps: BuilderDeps): BuildResult {
   const userTarget = (ref: string) => {
     facts.isInTicketScope = isRequester(ref);
     facts.isProtectedIdentity = deps.protectedIdentities.isProtected(ref);
+    const tenant = isRequester(ref) ? tenantId : deps.users.tenantOf(ref);
     return ID.test(ref)
-      ? { type: "user" as const, id: ref }
+      ? { type: "user" as const, id: ref, ...(tenant !== undefined ? { tenantId: tenant } : {}) }
       : { type: "user" as const, id: "unresolved-user", attributes: { ref: ref.slice(0, 200) } };
   };
 
@@ -104,8 +115,8 @@ function build(input: BuilderInput, deps: BuilderDeps): BuildResult {
       const a = strictArgs(r.arguments, ["managedDeviceId"]);
       const dev = a && id(a.managedDeviceId);
       if (!dev) return block("invalid managedDeviceId");
-      target = { type: "device", id: dev };
       const rec = deps.testDevices.get(dev);
+      target = { type: "device", id: dev, ...(rec?.tenantId !== undefined ? { tenantId: rec.tenantId } : {}) };
       if (rec) {
         facts.isEligibleTestDevice = true;
         facts.deviceOwnedByTicketOwner = di.objectId !== undefined && rec.ownerObjectId === di.objectId;
@@ -126,6 +137,8 @@ function build(input: BuilderInput, deps: BuilderDeps): BuildResult {
   const tool = deps.toolFacts(r.toolId, hash);
   const context: AuthorityContext = {
     requestId: r.requestId,
+    tenantId,
+    agentTenantId,
     agentId: s.agentId,
     sessionId: s.sessionId,
     taskId: s.ticketId,

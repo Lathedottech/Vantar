@@ -5,8 +5,8 @@
   "policyVersion": "policy-2025.06.0",
   "sequence": 1,
   "category": "AUTHORITY_EVALUATION",
-  "prevEventHash": "bb1cc736b41105680b6307966f5184474a460115ced8551be3ad4d5842cfda21",
-  "eventHash": "b593b0bcaa4c9298f34bfc845d0f3a9432ba823cd318f7309e4800740d393210",
+  "prevEventHash": "58200bb6bf54261fa228a9cf8e112e2315144d2022c0aeb6e1c45724e1e75d72",
+  "eventHash": "d848976995b4128ac2489a56ba625fb386dcedd3df4566371b4f948f3df40471",
   "taskId": "TCK-1001",
   "eventId": "evt-0009-01",
   "schemaVersion": "1.0",
@@ -38,5 +38,6 @@
       "subjectId": "alex.wilber@acme.onmicrosoft.com"
     }
   },
-  "eventType": "authority.evaluation"
+  "eventType": "authority.evaluation",
+  "tenantId": "FAKE-tenant-acme"
 }

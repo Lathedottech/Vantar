@@ -55,6 +55,15 @@ export interface GraphEndpoints {
   readonly scope: string;
   /** Origin used in the assertion `aud` claim. Defaults to `authorityBaseUrl`. Differs only in tests with a mock endpoint. */
   readonly assertionAudienceBaseUrl?: string;
+  /**
+   * Extra accepted values of the access token `aud` claim. The Graph origin (`graphBaseUrl`) and the
+   * Graph application id 00000003-0000-0000-c000-000000000000 are always accepted.
+   */
+  readonly graphAudiences?: readonly string[];
+}
+/** Builds the only path a grant for `binding` may fetch. Must be pure and derive the path from the binding. */
+export interface OperationPathBuilder {
+  buildPath(binding: ExpectedBinding): string;
 }
 
 export interface GraphClientOptions {
@@ -63,19 +72,33 @@ export interface GraphClientOptions {
   readonly credentials: CredentialProvider;
   /** Operations this registration may serve. Anything else is refused before verification. */
   readonly allowedOperations: readonly OperationId[];
+  /**
+   * Required. One path builder per allowed operation. A request is refused, with no network call, unless
+   * its path equals exactly what the builder returns for the binding.
+   */
+  readonly operations: Readonly<Record<string, OperationPathBuilder>>;
   readonly signer: Signer;
   readonly usedGrantStore: UsedGrantStore;
   readonly clock: Clock;
   readonly fetch?: FetchLike;
   /** Defaults to global setTimeout. */
-  readonly sleep?: (ms: number) => Promise<void>;
+  readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   readonly random?: (bytes: number) => Uint8Array;
   readonly log?: (event: LogEvent) => void;
   readonly endpoints: GraphEndpoints;
   readonly requestTimeoutMs?: number;
   readonly maxResponseBytes?: number;
   readonly maxThrottleRetries?: number;
+  /** Retries after a timeout or network error (default 2). Applies only to methods in `retryableMethods`. */
+  readonly maxNetworkRetries?: number;
+  /** Retries after a 5xx response (default 2). Applies only to methods in `retryableMethods`. */
   readonly maxServerRetries?: number;
+  /** Deadline for one call including attempts and sleeps, in ms (default 60000). */
+  readonly overallTimeoutMs?: number;
+  /** HTTP method of the request (default "GET"). Test seam for future write operations. */
+  readonly requestMethod?: string;
+  /** Methods that may be retried after a timeout, network error or 5xx (default ["GET"]). */
+  readonly retryableMethods?: readonly string[];
   readonly maxRetryAfterSeconds?: number;
   readonly backoffBaseMs?: number;
 }
@@ -83,6 +106,8 @@ export interface GraphClientOptions {
 export interface GraphGetRequest {
   readonly grant: unknown;
   readonly binding: ExpectedBinding;
+  /** Optional caller cancellation. Aborting ends the call with TIMEOUT_OUTCOME_UNKNOWN / CALLER_ABORTED. */
+  readonly signal?: AbortSignal;
 }
 
 export interface GraphUpstream {

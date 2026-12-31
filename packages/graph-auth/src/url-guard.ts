@@ -26,6 +26,7 @@ export function buildGraphUrl(base: URL, path: unknown): string {
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f\\#@]/.test(path)) throw new GraphAuthError("INTERNAL", "PATH_REFUSED");
   for (const f of decodesTo(path)) {
+    if (/%2f|%5c|%00/i.test(f)) throw new GraphAuthError("INTERNAL", "PATH_REFUSED");
     if (f.includes("..") || f.includes("//") || f.includes("\\") || f === "%" || f.includes("://")) {
       throw new GraphAuthError("INTERNAL", "PATH_REFUSED");
     }

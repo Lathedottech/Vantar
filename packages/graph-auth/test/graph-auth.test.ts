@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash, createVerify, generateKeyPairSync } from "node:crypto";
 import { createServer } from "node:http";
+import { buildClientAssertion } from "../src/index.ts";
 import { test } from "node:test";
 import { InMemoryUsedGrantStore, hmacTestSigner, issueGrant, paramsDigest } from "../../grants/src/index.ts";
 import type { ExpectedBinding, Grant, OperationId } from "../../grants/src/index.ts";
 import { createGraphClient, graphAuthConfigFromEnv } from "../src/index.ts";
+import { buildGraphUrl, parseRetryAfter } from "../src/index.ts";
 import type { GraphClientOptions, LogEvent } from "../src/index.ts";
 
 const TENANT = "FAKE-tenant-0001";
@@ -29,6 +31,11 @@ const AUTH = "https://login.test.invalid";
 const ENDPOINTS = { graphBaseUrl: GRAPH, authorityBaseUrl: AUTH, scope: `${GRAPH}/.default` };
 const PATH = "/v1.0/users/FAKE-user-1?$select=id";
 
+const OPERATIONS = {
+  "entra.user.get": { buildPath: (b: ExpectedBinding) => `/v1.0/users/${encodeURIComponent(b.target.id)}?$select=id` },
+  "intune.device.get": { buildPath: (b: ExpectedBinding) => `/v1.0/deviceManagement/managedDevices/${encodeURIComponent(b.target.id)}` },
+};
+
 function jwt(payload: object): string {
   const e = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
   return `${e({ alg: "none" })}.${e(payload)}.${Buffer.from("FAKE-sig").toString("base64url")}`;
@@ -46,7 +53,7 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 }
 
-function setup(over: Partial<GraphClientOptions> = {}, opts: { tid?: string; expiresIn?: number } = {}) {
+function setup(over: Partial<GraphClientOptions> = {}, opts: { tid?: string; expiresIn?: number; claims?: object } = {}) {
   let now = T0;
   const clock = { now: () => now };
   const calls: Call[] = [];
@@ -65,7 +72,7 @@ function setup(over: Partial<GraphClientOptions> = {}, opts: { tid?: string; exp
     };
     if (url.includes("/oauth2/v2.0/token")) {
       tokenCalls.push(call);
-      const tok = jwt({ tid: opts.tid ?? TENANT, n: ++tokenN });
+      const tok = jwt({ ...(opts.tid === "" ? {} : { tid: opts.tid ?? TENANT }), n: ++tokenN, ...opts.claims });
       issuedTokens.push(tok);
       return json(200, { token_type: "Bearer", expires_in: opts.expiresIn ?? 3600, access_token: tok });
     }
@@ -77,6 +84,7 @@ function setup(over: Partial<GraphClientOptions> = {}, opts: { tid?: string; exp
     clientId: CLIENT,
     credentials: { getCertificate: () => Promise.resolve({ privateKeyPem: PRIVATE_PEM, certificatePem: CERT_PEM, thumbprintSha256: THUMB }) },
     allowedOperations: [OP],
+    operations: OPERATIONS,
     endpoints: ENDPOINTS,
     signer,
     usedGrantStore: new InMemoryUsedGrantStore(),
@@ -251,8 +259,9 @@ test("5xx then success", async () => {
 
 test("timeout maps to TIMEOUT_OUTCOME_UNKNOWN", async () => {
   const t2 = setup({
+    maxNetworkRetries: 0,
     requestTimeoutMs: 20,
-    maxServerRetries: 0,
+    maxNetworkRetries: 0,
     fetch: (url, init) =>
       url.includes("/oauth2/") ? Promise.resolve(json(200, { token_type: "Bearer", expires_in: 3600, access_token: jwt({ tid: TENANT }) }))
       : new Promise<Response>((_r, rej) => init.signal?.addEventListener("abort", () => rej(new Error("abort")))),
@@ -406,3 +415,249 @@ test("config reads names and rejects non-ARN secret references", () => {
 
 
 
+
+// ---- A-025 review fixes ----
+
+test("a grant for device A cannot fetch device B's path or a bulk listing", async () => {
+  const devOp: OperationId = "intune.device.get";
+  const t = setup({ allowedOperations: [devOp] });
+  const devBinding: ExpectedBinding = { requestId: "req-FAKE-1", operation: devOp, target: { type: "device", id: "FAKE-device-A" }, paramsDigest: paramsDigest({}) };
+  const mk = () => issueGrant({ requestId: "req-FAKE-1", operation: devOp, target: devBinding.target, paramsDigest: paramsDigest({}), policyVersion: "FAKE-pol-1" }, signer, { now: () => T0 }, 30);
+  const base = "/v1.0/deviceManagement/managedDevices";
+  for (const p of [`${base}/FAKE-device-B`, base, `${base}?$top=999`, `${base}/FAKE-device-A/`, `${base}/FAKE-device-A?x=1`, "/v1.0/users/FAKE-user-1", "/v1.0/me", "/v1.0/users"]) {
+    const r = await t.client.get(p, { grant: await mk(), binding: devBinding });
+    assert.equal(r.ok === false && r.errorCode, "TARGET_MISMATCH", p);
+  }
+  assert.equal(t.calls.length, 0);
+  assert.equal(t.tokenCalls.length, 0);
+  // A refused path does not consume the grant; the exact builder path then works.
+  const g = await mk();
+  assert.equal((await t.client.get(`${base}/FAKE-device-B`, { grant: g, binding: devBinding })).ok, false);
+  const ok = await t.client.get(`${base}/FAKE-device-A`, { grant: g, binding: devBinding });
+  assert.equal(ok.ok, true);
+  assert.equal(t.calls[0]!.url, `${GRAPH}${base}/FAKE-device-A`);
+});
+
+test("allowed operation without a path builder is a config error; throwing builder refuses", async () => {
+  assert.throws(() => setup({ operations: {} }));
+  const t = setup({ operations: { "entra.user.get": { buildPath: () => { throw new Error("boom"); } } } });
+  const r = await t.get();
+  assert.equal(r.ok === false && r.errorCode, "INTERNAL");
+  assert.equal(t.tokenCalls.length, 0);
+});
+
+for (const p of [
+  "/v1.0/users/../me", "/v1.0/users/%2e%2e/me", "/v1.0/users/%2E%2E/me", "/v1.0/users/%252e%252e/me", "/v1.0/users//x",
+  "/v1.0/users/%2F%2Fx", "/v1.0/users/a%2fb", "/v1.0/users/a%2Fb", "/v1.0/users/a%5cb", "/v1.0/users/a%5Cb", "/v1.0/users/..%5Cme",
+  "/v1.0/users/a\\b", "/v1.0/users/a%00b", "/v1.0/users/a%2500b", "/v1.0/users/a%252fb", "https://evil.example/v1.0/users",
+  "//evil.example/v1.0/users", "/beta/users", "v1.0/users", "/v1.0/users/x\r\nHost: evil", "/v1.0/@evil", "/v1.0/users#x", "/v1.0/users/%",
+]) {
+  test(`url guard refuses ${JSON.stringify(p)}`, async () => {
+    assert.throws(() => buildGraphUrl(new URL(GRAPH), p));
+    // Even when a builder returns it, the guard refuses and nothing is sent.
+    const t = setup({ operations: { "entra.user.get": { buildPath: () => p } } });
+    const r = await t.client.get(p, { grant: await t.grant(), binding });
+    assert.equal(r.ok === false && r.reason, "PATH_REFUSED");
+    assert.equal(t.calls.length + t.tokenCalls.length, 0);
+  });
+}
+
+test("token claims: idtyp, appid, azp, aud", async () => {
+  const good = [{ idtyp: "app" }, { appid: CLIENT }, { azp: CLIENT.toUpperCase() }, { aud: GRAPH }, { aud: `${GRAPH}/` }, { aud: "00000003-0000-0000-c000-000000000000" }, { aud: "00000003-0000-0000-C000-000000000000" }];
+  for (const claims of good) assert.equal((await setup({}, { claims }).get()).ok, true, JSON.stringify(claims));
+  const bad = [{ idtyp: "user" }, { idtyp: 1 }, { appid: "FAKE-other-client" }, { azp: "FAKE-other-client" }, { appid: CLIENT, azp: "FAKE-other" }, { appid: 5 }, { aud: "https://other.invalid" }, { aud: [GRAPH] }, { aud: 7 }];
+  for (const claims of bad) {
+    const t = setup({}, { claims });
+    const r = await t.get();
+    assert.equal(r.ok === false && r.reason, "TOKEN_CLAIMS_REJECTED", JSON.stringify(claims));
+    assert.equal(t.calls.length, 0);
+  }
+});
+
+test("tid: case-insensitive match, missing or malformed fails closed", async () => {
+  assert.equal((await setup({}, { tid: TENANT.toUpperCase() }).get()).ok, true);
+  const lower = setup({ tenantId: TENANT.toUpperCase() }, { tid: TENANT.toLowerCase() });
+  assert.equal((await lower.get()).ok, true);
+  for (const o of [{ tid: "" }, { tid: "FAKE-other-tenant" }, { claims: { tid: 5 } }, { claims: { tid: null } }]) {
+    const t = setup({}, o);
+    const r = await t.get();
+    assert.equal(r.ok === false && r.reason, "TENANT_MISMATCH", JSON.stringify(o));
+    assert.equal(t.calls.length, 0);
+  }
+});
+
+test("non-200 token response with oversize body and no Content-Length is bounded", async () => {
+  let pulled = 0;
+  let cancelled = false;
+  const chunk = new Uint8Array(32 * 1024);
+  const t = setup({
+    fetch: (url) => {
+      assert.ok(url.includes("/oauth2/"));
+      const body = new ReadableStream<Uint8Array>({
+        pull(c) { pulled += chunk.length; c.enqueue(chunk); },
+        cancel() { cancelled = true; },
+      });
+      return Promise.resolve(new Response(body, { status: 400 }));
+    },
+  });
+  const r = await t.get();
+  assert.equal(r.ok === false && r.reason, "TOKEN_REQUEST_REJECTED");
+  assert.equal(cancelled, true);
+  assert.ok(pulled < 1024 * 1024, `pulled ${pulled}`);
+});
+
+test("redirect from the token endpoint is not followed and fails", async () => {
+  const seen: { url: string; redirect: unknown }[] = [];
+  const t = setup({
+    fetch: (url, init) => {
+      seen.push({ url, redirect: init.redirect });
+      return Promise.resolve(new Response(null, { status: 302, headers: { location: "https://evil.example/" } }));
+    },
+  });
+  const r = await t.get();
+  assert.equal(r.ok === false && r.reason, "TOKEN_REQUEST_REJECTED");
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]!.redirect, "manual");
+});
+
+test("overall deadline covers sleeps and attempts", async () => {
+  const t = setup({ overallTimeoutMs: 40, maxServerRetries: 5, sleep: () => new Promise<void>(() => undefined) });
+  t.setGraph(() => json(503, {}));
+  const r = await t.get();
+  assert.equal(r.ok === false && r.errorCode, "TIMEOUT_OUTCOME_UNKNOWN");
+  assert.equal(r.ok === false && r.reason, "DEADLINE_EXCEEDED");
+  assert.equal(t.calls.length, 1);
+});
+
+test("overall deadline aborts a hanging fetch even when per-request timeout is longer", async () => {
+  const t = setup({
+    overallTimeoutMs: 30,
+    requestTimeoutMs: 10_000,
+    fetch: (url, init) =>
+      url.includes("/oauth2/") ? Promise.resolve(json(200, { token_type: "Bearer", expires_in: 3600, access_token: jwt({ tid: TENANT }) }))
+      : new Promise<Response>((_r, rej) => init.signal?.addEventListener("abort", () => rej(new Error("abort")))),
+  });
+  const r = await t.get();
+  assert.equal(r.ok === false && r.reason, "DEADLINE_EXCEEDED");
+});
+
+test("default sleep is abortable by the deadline", async () => {
+  const t = setup({ overallTimeoutMs: 30, maxServerRetries: 3, backoffBaseMs: 60_000, sleep: undefined });
+  t.setGraph(() => json(503, {}));
+  const started = Date.now();
+  const r = await t.get();
+  assert.equal(r.ok === false && r.reason, "DEADLINE_EXCEEDED");
+  assert.ok(Date.now() - started < 5000);
+});
+
+test("caller AbortSignal ends the call", async () => {
+  const ac = new AbortController();
+  const t = setup({ sleep: () => { ac.abort(); return new Promise<void>(() => undefined); } });
+  t.setGraph(() => json(503, {}));
+  const r = await t.client.get(PATH, { grant: await t.grant(), binding, signal: ac.signal });
+  assert.equal(r.ok === false && r.reason, "CALLER_ABORTED");
+  const pre = new AbortController();
+  pre.abort();
+  const t2 = setup();
+  const r2 = await t2.client.get(PATH, { grant: await t2.grant(), binding, signal: pre.signal });
+  assert.equal(r2.ok === false && r2.reason, "CALLER_ABORTED");
+  assert.equal(t2.calls.length, 0);
+});
+
+test("network errors and 5xx use separate retry counters", async () => {
+  const t = setup({ maxNetworkRetries: 1, maxServerRetries: 3, backoffBaseMs: 10 });
+  const seq = ["net", "5xx", "5xx", "5xx"];
+  t.setGraph((_c, n) => {
+    const k = seq[n - 1];
+    if (k === "net") throw new Error("down");
+    return json(503, {});
+  });
+  const r = await t.get();
+  assert.equal(t.calls.length, 5); // 1 network + 1 retry (5xx), 3 retries
+  assert.equal(r.ok === false && r.errorCode, "UPSTREAM_UNAVAILABLE");
+  const t2 = setup({ maxNetworkRetries: 1, maxServerRetries: 0 });
+  t2.setGraph(() => { throw new Error("down"); });
+  const r2 = await t2.get();
+  assert.equal(t2.calls.length, 2);
+  assert.equal(r2.ok === false && r2.reason, "NETWORK_ERROR");
+});
+
+test("non-GET methods are never retried after a timeout, network error or 5xx", async () => {
+  const hang = (url: string, init: RequestInit) =>
+    url.includes("/oauth2/") ? Promise.resolve(json(200, { token_type: "Bearer", expires_in: 3600, access_token: jwt({ tid: TENANT }) }))
+    : new Promise<Response>((_r, rej) => init.signal?.addEventListener("abort", () => rej(new Error("abort"))));
+  const calls: string[] = [];
+  const t = setup({
+    requestMethod: "POST", requestTimeoutMs: 20,
+    fetch: (u, i) => { if (!u.includes("/oauth2/")) calls.push(String(i.method)); return hang(u, i); },
+  });
+  const r = await t.get();
+  assert.deepEqual(calls, ["POST"]);
+  assert.equal(r.ok === false && r.errorCode, "TIMEOUT_OUTCOME_UNKNOWN");
+  assert.equal(t.sleeps.length, 0);
+  const t2 = setup({ requestMethod: "POST" });
+  t2.setGraph(() => json(503, {}));
+  await t2.get();
+  assert.equal(t2.calls.length, 1);
+  // Opting a method in restores retries.
+  const t3 = setup({ requestMethod: "POST", retryableMethods: ["POST"] });
+  t3.setGraph(() => json(503, {}));
+  await t3.get();
+  assert.equal(t3.calls.length, 3);
+  assert.throws(() => setup({ requestMethod: "po st" }));
+});
+
+test("client assertion is backdated 60 s and thumbprint must match the certificate", () => {
+  const args = { tenantId: TENANT, clientId: CLIENT, audienceBaseUrl: AUTH, nowMs: T0, jti: "FAKE-jti-0000000000" };
+  const a = buildClientAssertion({ ...args, cert: { privateKeyPem: PRIVATE_PEM, certificatePem: CERT_PEM, thumbprintSha256: THUMB } });
+  const pay = JSON.parse(Buffer.from(a.split(".")[1]!, "base64url").toString());
+  assert.equal(pay.iat, T0 / 1000 - 60);
+  assert.equal(pay.nbf, T0 / 1000 - 60);
+  assert.equal(pay.exp, T0 / 1000 + 540);
+  const hex = Buffer.from(THUMB, "base64url").toString("hex");
+  assert.doesNotThrow(() => buildClientAssertion({ ...args, cert: { privateKeyPem: PRIVATE_PEM, certificatePem: CERT_PEM, thumbprintSha256: hex } }));
+  const other = createHash("sha256").update("FAKE-other").digest("base64url");
+  assert.throws(
+    () => buildClientAssertion({ ...args, cert: { privateKeyPem: PRIVATE_PEM, certificatePem: CERT_PEM, thumbprintSha256: other } }),
+    (e: unknown) => e instanceof Error && e.message === "graph-auth: THUMBPRINT_MISMATCH",
+  );
+});
+
+test("thumbprint mismatch surfaces as a generic config error from the client", async () => {
+  const other = createHash("sha256").update("FAKE-other").digest("base64url");
+  const t = setup({ credentials: { getCertificate: () => Promise.resolve({ privateKeyPem: PRIVATE_PEM, certificatePem: CERT_PEM, thumbprintSha256: other }) } });
+  const r = await t.get();
+  assert.equal(r.ok === false && r.errorCode, "INTERNAL");
+  assert.equal(r.ok === false && r.reason, "THUMBPRINT_MISMATCH");
+  assert.equal(t.tokenCalls.length, 0);
+});
+
+test("parseRetryAfter accepts digits or an HTTP date only", () => {
+  const now = T0;
+  assert.equal(parseRetryAfter("7", now), 7);
+  assert.equal(parseRetryAfter("0", now), 0);
+  assert.equal(parseRetryAfter(new Date(T0 + 12_000).toUTCString(), now), 12);
+  assert.equal(parseRetryAfter(new Date(T0 - 60_000).toUTCString(), now), 0);
+  for (const bad of [null, "", " ", "-1", "-0", "+5", "1.5", "NaN", "Infinity", "1e3", "0x10", "abc", "5 seconds", "1234567890", "2025-06-01T09:00:00Z", "June 1 2025", "Mon, 99 Foo 2025 09:00:00 GMT"]) {
+    assert.equal(parseRetryAfter(bad, now), null, String(bad));
+  }
+});
+
+test("429 with garbage Retry-After uses default backoff", async () => {
+  for (const v of ["-5", "NaN", "soon"]) {
+    const t = setup({ backoffBaseMs: 2000 });
+    t.setGraph((_c, n) => (n === 1 ? json(429, {}, { "retry-after": v }) : json(200, {})));
+    assert.equal((await t.get()).ok, true, v);
+    assert.deepEqual(t.sleeps, [2000], v);
+  }
+});
+
+test("429 with a past Retry-After date waits 0 but counts against maxThrottleRetries", async () => {
+  const t = setup({ maxThrottleRetries: 2 });
+  const past = new Date(T0 - 3_600_000).toUTCString();
+  t.setGraph(() => json(429, {}, { "retry-after": past }));
+  const r = await t.get();
+  assert.equal(t.calls.length, 3);
+  assert.deepEqual(t.sleeps, [0, 0]);
+  assert.equal(r.ok === false && r.reason, "RETRIES_EXHAUSTED");
+});

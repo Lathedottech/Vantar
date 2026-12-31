@@ -144,7 +144,7 @@ test("happy path: dry-run is the default and makes no Graph call", async () => {
   const { handler, attempts } = build();
   const req = await makeRequest();
   const res = await handler.handle(req);
-  assert.equal(res.status, "OK");
+  assert.equal(res.status, "ACCEPTED");
   assert.equal(res.mode, "dry-run");
   assert.equal(res.requestId, "req-FAKE-1");
   assert.equal(res.upstream, undefined);
@@ -208,7 +208,7 @@ test("expired grant is refused", async () => {
 test("replayed grant is refused and does not add a second attempt", async () => {
   const { handler, attempts } = build();
   const req = await makeRequest();
-  assert.equal((await handler.handle(req)).status, "OK");
+  assert.equal((await handler.handle(req)).status, "ACCEPTED");
   const again = await handler.handle(req);
   assertRefused(again, "GRANT_INVALID", "GRANT_REJECTED");
   assert.equal((attempts as InMemoryAttemptStore).size, 1);
@@ -220,7 +220,7 @@ test("attempt store enforces single use even with a fresh used-grant store", asy
   const attempts = new InMemoryAttemptStore();
   const first = build({ attempts });
   const req = await makeRequest();
-  assert.equal((await first.handler.handle(req)).status, "OK");
+  assert.equal((await first.handler.handle(req)).status, "ACCEPTED");
   const second = build({ attempts });
   const res = await second.handler.handle(req);
   assertRefused(res, "GRANT_INVALID", "ALREADY_ATTEMPTED");
@@ -346,7 +346,7 @@ test("attempt is recorded before the result is produced", async () => {
   const { handler } = build({ attempts });
   const res = await handler.handle(await makeRequest());
   events.push("result");
-  assert.equal(res.status, "OK");
+  assert.equal(res.status, "ACCEPTED");
   assert.deepEqual(events, ["begin", "finish", "result"]);
 });
 
@@ -391,7 +391,7 @@ test("liveEnabled alone does not leave dry-run", async () => {
   const { handler } = build({ config: { liveEnabled: true } });
   const res = await handler.handle(await makeRequest());
   assert.equal(res.mode, "dry-run");
-  assert.equal(res.status, "OK");
+  assert.equal(res.status, "ACCEPTED");
   assert.equal(spies.executorCalls.length, 0);
 });
 
@@ -481,4 +481,208 @@ test("live without any executor is refused even when enabled", async () => {
   const res = await handler.handle(await makeRequest());
   assert.equal(res.errorCode, "INTERNAL");
   assert.equal(res.data?.["refusal"], "NO_EXECUTOR");
+});
+
+// TEST-ONLY: liveEnabled forced with a fake executor that never resolves.
+test("[TEST-ONLY live] hung executor times out, gets an aborted signal and is never resent", async () => {
+  const signals: AbortSignal[] = [];
+  const attempts = new InMemoryAttemptStore();
+  const hung: WipeExecutor = {
+    wipe(call): Promise<WipeExecutorResult> {
+      signals.push(call.signal);
+      return new Promise<WipeExecutorResult>(() => undefined);
+    },
+  };
+  const { handler } = build({ config: { mode: "live", liveEnabled: true, executorTimeoutMs: 20 }, executor: hung, attempts });
+  const req = await makeRequest();
+  const res = await handler.handle(req);
+  assert.equal(res.status, "ERROR");
+  assert.equal(res.errorCode, "TIMEOUT_OUTCOME_UNKNOWN");
+  assert.equal(res.data?.["refusal"], "OUTCOME_UNKNOWN_NOT_RESENT");
+  assert.equal(signals.length, 1);
+  assert.equal(signals[0]?.aborted, true);
+  assert.equal(attempts.outcomeOf(req.grant.claims.grantId), "LIVE_OUTCOME_UNKNOWN");
+  assert.equal((await handler.handle(req)).status, "DENIED");
+  assert.equal(signals.length, 1, "never resent");
+});
+
+test("invalid executorTimeoutMs refuses live config before the grant is consumed", async () => {
+  for (const executorTimeoutMs of [0, -1, 1.5, 600_001, Number.NaN, "30000" as unknown as number]) {
+    const used = new InMemoryUsedGrantStore();
+    const { handler } = build({ usedGrantStore: used, config: { mode: "live", liveEnabled: true, executorTimeoutMs } });
+    const req = await makeRequest();
+    assertRefused({ ...(await handler.handle(req)), mode: "dry-run" }, "INTERNAL", "CONFIG_INVALID");
+    assert.equal(await used.markUsed(req.grant.claims.grantId, 0), true, "grant still unused");
+    assert.equal(spies.executorCalls.length, 0);
+  }
+});
+
+test("hung attempt store begin times out and fails closed", async () => {
+  const attempts: AttemptStore = {
+    begin: () => new Promise<boolean>(() => undefined),
+    finish: () => Promise.resolve(),
+  };
+  const { handler } = build({ attempts, config: { storeTimeoutMs: 20 } });
+  assertRefused(await handler.handle(await makeRequest()), "INTERNAL", "INTERNAL");
+  assert.equal(spies.executorCalls.length, 0);
+});
+
+test("[TEST-ONLY live] hung begin in live mode never calls the executor", async () => {
+  let calls = 0;
+  const fake: WipeExecutor = { wipe: () => { calls += 1; return Promise.resolve({ kind: "accepted", httpStatus: 204 }); } };
+  const attempts: AttemptStore = { begin: () => new Promise<boolean>(() => undefined), finish: () => Promise.resolve() };
+  const { handler } = build({ attempts, executor: fake, config: { mode: "live", liveEnabled: true, storeTimeoutMs: 20 } });
+  const res = await handler.handle(await makeRequest());
+  assert.equal(res.errorCode, "INTERNAL");
+  assert.equal(calls, 0);
+});
+
+test("finish failure or hang in dry-run fails closed with ERROR INTERNAL (nothing was executed)", async () => {
+  const failing: Array<AttemptStore["finish"]> = [
+    () => Promise.reject(new Error("FAKE store down")),
+    () => new Promise<void>(() => undefined),
+  ];
+  for (const finish of failing) {
+    const inner = new InMemoryAttemptStore();
+    const attempts: AttemptStore = { begin: (r) => inner.begin(r), finish };
+    const { handler } = build({ attempts, config: { storeTimeoutMs: 20 } });
+    const res = await handler.handle(await makeRequest());
+    assert.equal(res.status, "ERROR");
+    assert.equal(res.mode, "dry-run");
+    assert.equal(res.errorCode, "INTERNAL");
+    assert.equal(res.data?.["simulated"], undefined);
+    assert.equal(res.data?.["attemptUpdate"], undefined);
+    assert.equal(inner.size, 1);
+    assertClean(res);
+  }
+  const ok = build();
+  assert.equal((await ok.handler.handle(await makeRequest())).data?.["attemptUpdate"], undefined);
+});
+
+test("two concurrent calls with the same grant execute at most one attempt", async () => {
+  const { handler, attempts } = build();
+  const req = await makeRequest();
+  const results = await Promise.all([handler.handle(req), handler.handle(structuredClone(req))]);
+  const accepted = results.filter((r) => r.status === "ACCEPTED");
+  const refused = results.filter((r) => r.status === "DENIED");
+  assert.equal(accepted.length, 1);
+  assert.equal(refused.length, 1);
+  assert.equal((attempts as InMemoryAttemptStore).size, 1);
+});
+
+test("[TEST-ONLY live] two concurrent calls with the same grant call the executor at most once", async () => {
+  let calls = 0;
+  const fake: WipeExecutor = { wipe: () => { calls += 1; return Promise.resolve({ kind: "accepted", httpStatus: 204 }); } };
+  const attempts = new InMemoryAttemptStore();
+  const { handler } = build({ attempts, executor: fake, config: { mode: "live", liveEnabled: true } });
+  const req = await makeRequest();
+  const results = await Promise.all([handler.handle(req), handler.handle(req)]);
+  assert.equal(results.filter((r) => r.status === "ACCEPTED").length, 1);
+  assert.equal(results.filter((r) => r.status === "DENIED").length, 1);
+  assert.equal(calls, 1);
+  assert.equal(attempts.size, 1);
+});
+
+test("attempt store refuses a second begin for the same grant or request id even with a fresh used-grant store", async () => {
+  const attempts = new InMemoryAttemptStore();
+  const base = { operation: "intune.device.wipe" as const, managedDeviceId: DEVICE, mode: "dry-run" as const, recordedAt: "FAKE" };
+  const [a, b, c] = await Promise.all([
+    attempts.begin({ ...base, grantId: "FAKE-g1", requestId: "FAKE-r1" }),
+    attempts.begin({ ...base, grantId: "FAKE-g1", requestId: "FAKE-r2" }),
+    attempts.begin({ ...base, grantId: "FAKE-g2", requestId: "FAKE-r1" }),
+  ]);
+  assert.deepEqual([a, b, c], [true, false, false]);
+});
+
+test("wipePolicy and config are frozen copies taken at handler creation", async () => {
+  const policy = { keepEnrollmentData: false, keepUserData: false, useProtectedWipe: true };
+  const config = { tenantId: TENANT, wipePolicy: policy, expectedPolicyVersion: POLICY_VERSION };
+  const handler = createWipeHandler({
+    config,
+    signer,
+    usedGrantStore: new InMemoryUsedGrantStore(),
+    clock,
+    registry: { get: (id) => (id === DEVICE ? GOOD_DEVICE : undefined) },
+    ticketOwner: () => OWNER,
+    attempts: new InMemoryAttemptStore(),
+  });
+  policy.keepUserData = true;
+  policy.useProtectedWipe = false;
+  const mutable = config as { tenantId: string; mode?: string; liveEnabled?: boolean };
+  mutable.tenantId = "FAKE-tenant-other";
+  mutable.mode = "live";
+  mutable.liveEnabled = true;
+  const res = await handler.handle(await makeRequest());
+  assert.equal(res.status, "ACCEPTED");
+  assert.equal(res.mode, "dry-run");
+  const planned = res.data?.["plannedAction"] as { parameters: unknown };
+  assert.deepEqual(planned.parameters, POLICY);
+});
+
+test("id variants of the target are refused (case, whitespace, unicode lookalikes, GUID vs UPN)", async () => {
+  const variants = [
+    "fake-md-0001",
+    "FAKE-MD-0001",
+    " FAKE-md-0001",
+    "FAKE-md-0001 ",
+    "FAKE-md-0001\n",
+    "FAKE-md-0001\u200b",
+    "FAKE\u2011md-0001",
+    "FAKE-md-000\u0031\u0301",
+    "\uff26AKE-md-0001",
+    "FAKE-md-0O01",
+    "00000000-0000-0000-0000-000000000001",
+    "FAKE-md-0001@fake.example",
+  ];
+  for (const id of variants) {
+    // Grant issued for the variant itself, so only the handler checks stand in the way.
+    // issueGrant may itself reject the id, in which case no grant for it can exist.
+    const a = build();
+    let variantReq: Awaited<ReturnType<typeof makeRequest>> | undefined;
+    try {
+      variantReq = await makeRequest({ targetId: id, params: { managedDeviceId: id, reason: "FAKE reason" } });
+    } catch {
+      variantReq = undefined;
+    }
+    if (variantReq !== undefined) {
+      const res = await a.handler.handle(variantReq);
+      assert.ok(res.status === "DENIED", `variant ${JSON.stringify(id)} must be refused`);
+      assertRefused(res, res.errorCode ?? "missing");
+      assertNoSideEffects(a.attempts);
+    }
+    // Grant for the real device, request names the variant.
+    const b = build();
+    const req = await makeRequest();
+    const res2 = await b.handler.handle({ ...req, target: { type: "device", id }, params: { managedDeviceId: id, reason: "FAKE reason" } });
+    assert.equal(res2.status, "DENIED");
+    assertNoSideEffects(b.attempts);
+  }
+});
+
+test("__proto__ and constructor keys in params are rejected", async () => {
+  const variants = [
+    '{"managedDeviceId":"FAKE-md-0001","reason":"FAKE reason","__proto__":{"keepUserData":true}}',
+    '{"managedDeviceId":"FAKE-md-0001","__proto__":"FAKE reason"}',
+    '{"managedDeviceId":"FAKE-md-0001","reason":"FAKE reason","constructor":{"prototype":{"keepUserData":true}}}',
+    '{"managedDeviceId":"FAKE-md-0001","constructor":"FAKE reason"}',
+  ];
+  for (const json of variants) {
+    const params = JSON.parse(json) as Record<string, unknown>;
+    const { handler, attempts } = build();
+    let req: Awaited<ReturnType<typeof makeRequest>>;
+    try {
+      req = await makeRequest({ params });
+    } catch {
+      // The grant library refuses to digest these params, so no valid grant can exist for them.
+      const plain = await makeRequest();
+      const res = await handler.handle({ ...plain, params });
+      assert.equal(res.status, "DENIED");
+      assertNoSideEffects(attempts);
+      continue;
+    }
+    const res = await handler.handle(req);
+    assert.equal(res.status, "DENIED");
+    assert.ok(res.errorCode === "PRECONDITION_FAILED" || res.errorCode === "GRANT_INVALID");
+    assertNoSideEffects(attempts);
+  }
 });

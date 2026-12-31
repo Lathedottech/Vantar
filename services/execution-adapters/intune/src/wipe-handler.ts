@@ -7,6 +7,7 @@ import type {
   AttemptOutcome,
   Mode,
   WipeExecutorResult,
+  WipeHandlerConfig,
   WipeHandlerDeps,
 } from "./types.ts";
 
@@ -14,6 +15,37 @@ export const WIPE_OPERATION = "intune.device.wipe" as const;
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$/;
 const PARAM_KEYS = ["managedDeviceId", "reason"];
+const DEFAULT_EXECUTOR_TIMEOUT_MS = 30_000;
+const DEFAULT_STORE_TIMEOUT_MS = 10_000;
+const MAX_TIMEOUT_MS = 600_000;
+
+class HandlerTimeoutError extends Error {
+  constructor() {
+    super("timeout");
+    this.name = "HandlerTimeoutError";
+  }
+}
+
+function validTimeout(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= MAX_TIMEOUT_MS;
+}
+
+/** Rejects with HandlerTimeoutError after `ms` and aborts the signal. The timer is always cleared. */
+async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new HandlerTimeoutError());
+    }, ms);
+  });
+  try {
+    return await Promise.race([run(controller.signal), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export interface WipeHandler {
   /** Never throws. Every failure is a contract-shaped response with a fixed token and no argument values. */
@@ -28,8 +60,17 @@ function isId(v: unknown): v is string {
   return typeof v === "string" && ID.test(v);
 }
 
+/** Copy and freeze the config (and its wipePolicy). Invalid shapes are kept as they are and fail validation. */
+function snapshotConfig(src: unknown): WipeHandlerConfig {
+  const c = isRecord(src) ? src : {};
+  const p = isRecord(c["wipePolicy"]) ? c["wipePolicy"] : {};
+  const wipePolicy = Object.freeze({ ...p });
+  return Object.freeze({ ...c, wipePolicy }) as unknown as WipeHandlerConfig;
+}
+
 export function createWipeHandler(deps: WipeHandlerDeps): WipeHandler {
-  const cfg = deps.config;
+  // Later mutation of the object the caller passed cannot change anything below.
+  const cfg = snapshotConfig(deps.config);
   const requestedMode: unknown = cfg.mode ?? "dry-run";
   const modeValid = requestedMode === "dry-run" || requestedMode === "live";
   const liveRequested = requestedMode === "live";
@@ -42,7 +83,13 @@ export function createWipeHandler(deps: WipeHandlerDeps): WipeHandler {
     typeof policy["keepEnrollmentData"] === "boolean" &&
     typeof policy["keepUserData"] === "boolean" &&
     typeof policy["useProtectedWipe"] === "boolean";
-  const configValid = modeValid && policyValid && typeof cfg.tenantId === "string" && cfg.tenantId.length > 0;
+  const executorTimeoutMs: unknown = cfg.executorTimeoutMs ?? DEFAULT_EXECUTOR_TIMEOUT_MS;
+  const storeTimeoutMs: unknown = cfg.storeTimeoutMs ?? DEFAULT_STORE_TIMEOUT_MS;
+  const timeoutsValid = validTimeout(storeTimeoutMs) && (!liveActive || validTimeout(executorTimeoutMs));
+  const configValid =
+    modeValid && policyValid && timeoutsValid && typeof cfg.tenantId === "string" && cfg.tenantId.length > 0;
+  const execMs = executorTimeoutMs as number;
+  const storeMs = storeTimeoutMs as number;
   const executor = deps.executor ?? notImplementedWipeExecutor;
 
   function now(): string {
@@ -129,15 +176,17 @@ export function createWipeHandler(deps: WipeHandlerDeps): WipeHandler {
         return refuse(requestId, "DENIED", "PRECONDITION_FAILED", "OWNER_MISMATCH");
       }
 
-      // 3. Attempt record before acting, in every mode.
-      const first = await deps.attempts.begin({
-        grantId,
-        requestId,
-        operation: WIPE_OPERATION,
-        managedDeviceId: targetRef.id,
-        mode: effectiveMode,
-        recordedAt: now(),
-      });
+      // 3. Attempt record before acting, in every mode. A store timeout throws and fails closed.
+      const first = await withTimeout(storeMs, () =>
+        deps.attempts.begin({
+          grantId,
+          requestId,
+          operation: WIPE_OPERATION,
+          managedDeviceId: targetRef.id,
+          mode: effectiveMode,
+          recordedAt: now(),
+        }),
+      );
       if (!first) return refuse(requestId, "DENIED", "GRANT_INVALID", "ALREADY_ATTEMPTED");
 
       const fixed = {
@@ -145,12 +194,13 @@ export function createWipeHandler(deps: WipeHandlerDeps): WipeHandler {
         keepUserData: cfg.wipePolicy.keepUserData,
         useProtectedWipe: cfg.wipePolicy.useProtectedWipe,
       };
-
       if (!liveActive) {
-        await deps.attempts.finish(grantId, "DRY_RUN_COMPLETED");
+        // Dry-run executed nothing, so a failed attempt update fails closed with an error (as before).
+        const attemptUpdated = await markDone(grantId, "DRY_RUN_COMPLETED");
+        if (!attemptUpdated) return refuse(requestId, "ERROR", "INTERNAL", "INTERNAL");
         return {
           requestId,
-          status: "OK",
+          status: "ACCEPTED",
           executedAt: now(),
           mode: "dry-run",
           data: {
@@ -160,7 +210,6 @@ export function createWipeHandler(deps: WipeHandlerDeps): WipeHandler {
           },
         };
       }
-
       return await runLive(requestId, grantId, targetRef.id, fixed);
     } catch {
       return refuse(requestId, "ERROR", "INTERNAL", "INTERNAL");
@@ -176,13 +225,15 @@ export function createWipeHandler(deps: WipeHandlerDeps): WipeHandler {
   ): Promise<AdapterResponse> {
     let result: WipeExecutorResult;
     try {
-      result = await executor.wipe({ managedDeviceId, parameters, idempotencyKey: grantId });
+      result = await withTimeout(execMs, (signal) =>
+        executor.wipe({ managedDeviceId, parameters, idempotencyKey: grantId, signal }),
+      );
     } catch (e) {
       if (e instanceof NotImplementedError) {
         await markDone(grantId, "LIVE_FAILED");
         return refuse(requestId, "ERROR", "INTERNAL", "LIVE_NOT_IMPLEMENTED");
       }
-      // The request may have reached the service. Treat the outcome as unknown.
+      // Timeout or thrown error. The request may have reached the service, so the outcome is unknown.
       await markDone(grantId, "LIVE_OUTCOME_UNKNOWN");
       return unknownOutcome(requestId);
     }
@@ -235,9 +286,10 @@ export function createWipeHandler(deps: WipeHandlerDeps): WipeHandler {
     };
   }
 
+  /** Records the outcome. Returns false on a store error or timeout. Never throws. */
   async function markDone(grantId: string, outcome: AttemptOutcome): Promise<boolean> {
     try {
-      await deps.attempts.finish(grantId, outcome);
+      await withTimeout(storeMs, () => deps.attempts.finish(grantId, outcome));
       return true;
     } catch {
       return false;

@@ -65,7 +65,12 @@ export interface AttemptRecord {
 export type AttemptOutcome = "DRY_RUN_COMPLETED" | "LIVE_ACCEPTED" | "LIVE_FAILED" | "LIVE_OUTCOME_UNKNOWN";
 
 export interface AttemptStore {
-  /** Atomically records the attempt. Resolves false when the grantId or the requestId was already recorded. */
+  /**
+   * Atomically records the attempt. Resolves false when the grantId or the requestId was already recorded.
+   * A durable store MUST implement this as ONE conditional write that fails if either the grantId or the
+   * requestId already exists (for example a DynamoDB transaction with attribute_not_exists on both keys).
+   * A check followed by a write is not enough: two concurrent calls could both pass.
+   */
   begin(record: AttemptRecord): Promise<boolean>;
   finish(grantId: string, outcome: AttemptOutcome): Promise<void>;
 }
@@ -75,6 +80,8 @@ export interface WipeExecutorCall {
   readonly parameters: WipePolicyParameters;
   /** Same value on every call for one grant. */
   readonly idempotencyKey: string;
+  /** Aborted when the handler timeout expires. The handler never resends after an abort. */
+  readonly signal: AbortSignal;
 }
 
 export type WipeExecutorResult =
@@ -95,6 +102,10 @@ export interface WipeHandlerConfig {
   /** Default false. Live runs only when this is `true` and `mode` is `"live"`. Never set from a request. */
   readonly liveEnabled?: boolean;
   readonly expectedPolicyVersion?: string;
+  /** Timeout for the live executor call in ms. Default 30000. Positive integer up to 600000. */
+  readonly executorTimeoutMs?: number;
+  /** Timeout for each attempt store call in ms. Default 10000. A timeout fails closed. */
+  readonly storeTimeoutMs?: number;
 }
 
 export interface WipeHandlerDeps {

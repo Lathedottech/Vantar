@@ -20,6 +20,7 @@ Requirement R1 (project owner brief): proof that the Amplify Skill was installed
 | 2 | 2026-12-16 13:40 (+01:00) | Kiro session `sess_03dd5e19-...` reads `aws-amplify/SKILL.md` and answers a B-004 question on Cognito groups | [2026-12-16-1340-use-aws-amplify-skill.md](2026-12-16-1340-use-aws-amplify-skill.md) | pending | Read succeeded on the second attempt. Gen 2 reference files are not in this install. Session `sess_3ee0a80d...` did not read the skill and is not evidence. |
 
 | 4 | 2026-12-26 about 13:55 (+01:00) | Kiro session `sess_b2067281-...` reads `aws-amplify/SKILL.md` and `references/gen2-hosting.md` before the B-025 landing page work | [2026-12-26-1355-use-aws-amplify-skill-b025.md](2026-12-26-1355-use-aws-amplify-skill-b025.md) | pending | Skill covers hosting, not the React code |
+| 5 | 2026-12-31 about 14:30 (+01:00) | Kiro session `sess_b2067281-...` reads the skill's Gen 2 data references before writing the B-007 data schema | [2026-12-31-1430-use-aws-amplify-skill-b007.md](2026-12-31-1430-use-aws-amplify-skill-b007.md) | pending | Tables, KMS key and grants come from the CDK docs, not the skill |
 ## Rules
 
 - Store files in this folder. Name them `YYYY-MM-DD-HHMM-<step>.<ext>`.

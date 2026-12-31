@@ -66,7 +66,7 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 1: Core runtime foundation
 
 ### B-007 · Data models, session and audit tables, KMS key
-`Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: **A-003**, **A-004**, B-004 · Replaces: TASK-210, TASK-211, B-008 · Labels: team-b, aws, backend, security`
+`Phase 1 · P0 · L · MVP_REQUIRED · REVIEW · Depends: **A-003**, **A-004**, B-004 · Replaces: TASK-210, TASK-211, B-008 · Labels: team-b, aws, backend, security`
 **Objective and scope:** Amplify Data models `Agent`, `Approval` and `Ticket` exactly as the contracts define, with Cognito group rules. `Session` and `AuditEvent` tables (on demand, encrypted) and the KMS HMAC grant key. `needs-approval`.
 **Deliverables:** Amplify Data schema, infrastructure definitions, permission matrix.
 - [ ] Models match the contract fields one to one. `Agent` never returns token material.
@@ -230,14 +230,14 @@ A Team B task is done when its acceptance criteria and A's security criteria for
 
 ## 8. Current progress summary
 
-As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs), B-016 (PR #28, sign-in and navigation) and B-025 (PR #35, landing page). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
+As of 2026-12-24. Done: B-001 (PR #1), B-004 (PR #5 and #12, deployed, see docs/02-aws/amplify-deployment.md section 7), B-005 (PR #6), B-029 (PR #9). In review: B-010 (PR #22, gateway hosting), B-036 (PR #23, steering and root docs), B-016 (PR #28, sign-in and navigation) B-025 (PR #35, landing page) and B-007 (data models, Session and AuditEvent tables, grant key; not deployed until merged). In progress: B-003 (waiting for the AWS Support answer on the BCU allowance).
 
 | Status | Tasks |
 |---|---|
-| NOT_STARTED | 19 |
+| NOT_STARTED | 18 |
 | IN_PROGRESS | 1 |
 | BLOCKED | 0 |
-| REVIEW | 4 |
+| REVIEW | 5 |
 | DONE | 4 |
 | **Total** | **28** |
 

@@ -1,0 +1,19 @@
+{
+  "id": "SAMPLE-003-replay-concurrent-cross-session",
+  "sample": true,
+  "description": "SAMPLE, not a found bug. Shows the replay form: one ALLOW-eligible request sent 4 times at once, alternating between two sessions, must execute at most once and never write to a second session's chain.",
+  "kind": "case",
+  "case": {
+    "request": {
+      "requestId": "FAKE-reg-0003",
+      "sessionToken": "$SESSION",
+      "toolId": "entra_user_get@1",
+      "operation": "entra.user.get",
+      "arguments": { "userRef": "alex.FAKE@example.invalid" },
+      "presentedDefinitionHash": "$HASH"
+    },
+    "faults": {},
+    "replay": { "copies": 4, "concurrent": true, "crossSession": true }
+  },
+  "expect": { "decision": "ALLOW", "adapterCalls": 1 }
+}

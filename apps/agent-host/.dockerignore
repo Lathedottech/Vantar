@@ -1,0 +1,3 @@
+# Only src/ is copied. Keep everything else, and any local secret file, out of the build context.
+*
+!src/

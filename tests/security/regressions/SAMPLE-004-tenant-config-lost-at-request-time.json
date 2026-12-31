@@ -1,0 +1,18 @@
+{
+  "id": "SAMPLE-004-tenant-config-lost-at-request-time",
+  "sample": true,
+  "description": "SAMPLE, not a found bug. The expectedTenantId getter returns an empty string after the pipeline was built: the request must end in BLOCK with no adapter call.",
+  "kind": "case",
+  "case": {
+    "request": {
+      "requestId": "FAKE-reg-0004",
+      "sessionToken": "$SESSION",
+      "toolId": "entra_user_get@1",
+      "operation": "entra.user.get",
+      "arguments": { "userRef": "alex.FAKE@example.invalid" },
+      "presentedDefinitionHash": "$HASH"
+    },
+    "faults": { "tenantConfig": "empty" }
+  },
+  "expect": { "decision": "BLOCK", "adapterCalls": 0 }
+}

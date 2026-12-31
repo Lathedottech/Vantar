@@ -4,6 +4,8 @@
 # Every check must print PASS. Exit code 1 if any check fails.
 # Uses node inside the containers (both images ship it), so no extra tools are installed.
 set -u
+# Git Bash on Windows rewrites /etc/... arguments into Windows paths; this turns that off. No effect on Linux.
+export MSYS_NO_PATHCONV=1
 PROJECT="${PROJECT:-vantar-agent}"
 FAILED=0
 BEDROCK=bedrock-runtime.eu-central-1.amazonaws.com

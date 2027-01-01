@@ -4,10 +4,13 @@ import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
 import { auth } from "./auth/resource";
+import { data } from "./data/resource";
 import { gateway } from "./functions/gateway/resource";
+import { defineVantarStorage } from "./storage/vantar-storage";
 
 const backend = defineBackend({
   auth,
+  data,
   gateway,
 });
 
@@ -105,3 +108,8 @@ new CfnOutput(apiStack, "GatewayUrl", {
   value: `https://${api.ref}.execute-api.${apiStack.region}.amazonaws.com`,
   description: "Runtime Gateway base URL (B-010 stub)",
 });
+
+// Session and AuditEvent tables and the grant HMAC key (B-007). No role gets access yet:
+// the stub gateway uses none of them. Access is added with the grant functions in
+// amplify/storage/vantar-storage.ts when the A-019 pipeline is hosted.
+defineVantarStorage(backend.createStack("vantar-storage"));

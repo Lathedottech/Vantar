@@ -28,10 +28,12 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 - [ ] A can approve or amend the MCP contract from the findings (A-003).
 
 ### C-002 · Bedrock model and Knowledge Base source
-`Phase 0 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: **B-003** · Replaces: TASK-110, TASK-112, C-003 · Labels: team-c, agent-runtime, aws, documentation`
+`Phase 0 · P0 · M · MVP_REQUIRED · IN_PROGRESS · Depends: **B-003** · Replaces: TASK-110, TASK-112, C-003 · Labels: team-c, agent-runtime, aws, documentation`
 **Objective and scope:** Choose the Bedrock model and region, enable access, set output limits and a cost estimate per scenario. Decide where the ACME Knowledge Base lives and how its adapter reads it, with any Microsoft permission it needs for A to review. `needs-approval`.
 **Deliverables:** decision-log entries.
 - [ ] A test prompt succeeds. B has what B-035 needs. Any Microsoft permission is listed for A.
+
+Progress: D-035 (Claude Haiku 5.5 through the EU inference profile) and D-037 (static KB articles, no credential, no Microsoft permission) proposed in [bedrock-model-and-knowledge-base](../04-agent/bedrock-model-and-knowledge-base.md). B-035 has its source and needs no credential. Still to do: price check, model access, the test prompt and Team A review (section 6 of that document).
 
 ### Phase 1: Core runtime foundation
 

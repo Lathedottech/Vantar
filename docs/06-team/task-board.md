@@ -16,8 +16,8 @@ Also: [scope-summary](scope-summary.md) (effort and critical path), [integration
 |---|---|---|---|---|---|---|---|
 | **A** | 24 | 56 | 7 | 3 | 1 | 13 | 1 tasks, 1.5 days |
 | **B** | 23 | 45.5 | 4 | 3 | 1 | 15 | 5 tasks, 5.5 days |
-| **C** | 20 | 44 | 0 | 0 | 2 | 18 | 3 tasks, 2.5 days |
-| **Total** | 67 | 145.5 | 11 | 6 | 4 | 46 | 9 tasks, 9.5 days |
+| **C** | 20 | 44 | 0 | 0 | 3 | 17 | 3 tasks, 2.5 days |
+| **Total** | 67 | 145.5 | 11 | 6 | 5 | 45 | 9 tasks, 9.5 days |
 
 Done: A-001, A-002, A-003 (accepted by owner), A-007 (policy format and engine decision, ADR-0008 accepted), A-013 (agent identity and sessions, PR #4) and A-015 (Authority Context and resource resolution, PR #7, Team A review on the PR). In progress: A-004 (grant, approval and audit contracts), C-001 (local MCP, tool-filter and session tests passed; [findings and proposed ADR](../04-agent/openclaw-feasibility-findings.md)) and C-010 (instruction files drafted). Estimates: S = 0.5, M = 1.5, L = 3.5 person-days (not yet calibrated). Official deadline: January 15, 2027, 11:59 PM PST ([timeline](../07-submission/hackathon-timeline.md)).
 
@@ -125,7 +125,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 |---|---|---|---|---|---|
 | | **Phase 0: Foundation** | | | | |
 | [C-001](team-c-tasks.md#c-001--openclaw-feasibility-spike) | OpenClaw feasibility spike | P0 | M | - | IN_PROGRESS |
-| [C-002](team-c-tasks.md#c-002--bedrock-model-and-knowledge-base-source) | Bedrock model and Knowledge Base source | P0 | M | **B-003** | NOT_STARTED |
+| [C-002](team-c-tasks.md#c-002--bedrock-model-and-knowledge-base-source) | Bedrock model and Knowledge Base source | P0 | M | **B-003** | IN_PROGRESS |
 | | **Phase 1: Core runtime** | | | | |
 | [C-014](team-c-tasks.md#c-014--tool-definitions-and-manifest) | Tool definitions and manifest | P0 | M | **A-003** | IN_PROGRESS |
 | [C-029](team-c-tasks.md#c-029--mcp-server-protocol-surface) | MCP server protocol surface | P0 | L | **A-003**, C-014 | IN_PROGRESS |

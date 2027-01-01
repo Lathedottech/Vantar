@@ -32,7 +32,7 @@ Real test environment setup: see [test-environment-requirements](test-environmen
 | U2 | Whether a test device is enrolled in Intune, its OS, and its `managedDeviceId`. | Scenario 2 needs a real, authorized test device. No device object is assumed to exist. |
 | U3 | Entra object IDs for Alex and Megan, and the tenant ID. | Needed for configuration. Not secrets, but not known. |
 | U4 | Which admin account can grant tenant-wide consent. | See [entra-graph-integration](entra-graph-integration.md) section 5. |
-| U5 | Source of the ACME Support Knowledge Base. | Decides the KB adapter's credential and any Microsoft permission. |
+| U5 | Source of the ACME Support Knowledge Base. | Decides the KB adapter's credential and any Microsoft permission. Proposed in C-002: static articles in the repository, no credential and no Microsoft permission ([bedrock-model-and-knowledge-base](../04-agent/bedrock-model-and-knowledge-base.md) section 3). |
 | U6 | Ticket source and requester mapping. | Ticket ownership policy depends on it. |
 | U7 | Whether `GET /users/{id}/managedDevices` and `$filter` on `userPrincipalName` or `userId` work in this tenant. | Affects device lookup. See [intune-integration](intune-integration.md) section 2. |
 | U8 | Wipe parameters (`keepEnrollmentData`, `keepUserData`) for the demo device. | Fixed by policy, never by the model. |

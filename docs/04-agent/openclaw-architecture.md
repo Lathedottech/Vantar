@@ -85,7 +85,7 @@ Other workspace files that OpenClaw can create or read (`SOUL.md`, `USER.md`, `M
 
 ## 5. Model access
 
-- Provider: Amazon Bedrock through OpenClaw's `amazon-bedrock` provider. Model and region are open (C-002).
+- Provider: Amazon Bedrock through OpenClaw's `amazon-bedrock` provider. Proposed in C-002: Claude Haiku 5.5 through the EU geo inference profile (`eu.` model ID) from `eu-central-1`, `maxTokens` 1024. See [bedrock-model-and-knowledge-base](bedrock-model-and-knowledge-base.md), which also has the IAM statement for whichever option below is chosen.
 - Because the provider uses the AWS SDK credential chain, the credential question from the AWS design is answered by the options OpenClaw supports:
 
 | Option | How | Trade-off |

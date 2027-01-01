@@ -167,7 +167,7 @@ All tables use on-demand billing and encryption at rest with AWS-managed keys. P
 ## 7. Open points
 
 1. Whether the Amplify "Basic" plan covers the Gen 2 backend components (Cognito, AppSync, DynamoDB, Lambda) the way the hackathon rules intend. See [cost estimates](cost-estimates.md), section 2.
-2. Region, and Bedrock model and model access for that region.
+2. Region, and Bedrock model and model access for that region. Region: eu-central-1 (B-003). Model proposed in C-002: Claude Haiku 5.5 through the EU inference profile ([bedrock-model-and-knowledge-base](../04-agent/bedrock-model-and-knowledge-base.md)).
 3. Agent credential for the gateway: opaque bearer token (proposed) or SigV4 through a host-level proxy.
-4. Knowledge Base source (not yet specified). The adapter's data access depends on it.
+4. Knowledge Base source. Proposed in C-002: static Markdown articles packaged with the adapter, so the adapter needs no data access or credential ([bedrock-model-and-knowledge-base](../04-agent/bedrock-model-and-knowledge-base.md) section 3).
 5. IaC tool for the EC2 stack. CDK is the default because the Amplify Gen 2 backend is CDK-based.

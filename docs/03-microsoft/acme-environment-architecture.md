@@ -28,10 +28,10 @@ Real test environment setup: see [test-environment-requirements](test-environmen
 
 | ID | Unresolved item | Why it matters |
 |---|---|---|
-| U1 | Whether the tenant has an active Intune license. | Microsoft states the Graph API for Intune requires an active Intune license for the tenant. Without it, Intune reads and wipe are unavailable. |
-| U2 | Whether a test device is enrolled in Intune, its OS, and its `managedDeviceId`. | Scenario 2 needs a real, authorized test device. No device object is assumed to exist. |
-| U3 | Entra object IDs for Alex and Megan, and the tenant ID. | Needed for configuration. Not secrets, but not known. |
-| U4 | Which admin account can grant tenant-wide consent. | See [entra-graph-integration](entra-graph-integration.md) section 5. |
+| U1 | Whether the tenant has an active Intune license. | A-009: **blocked** pending owner. Fallback: no live Intune write. See [verification record](a-009-verification-record.md). |
+| U2 | Whether a test device is enrolled in Intune, its OS, and its `managedDeviceId`. | A-009: **blocked** pending VM (#55) and owner enrollment. Fallback: labeled dry-run wipe (D-038). |
+| U3 | Entra object IDs for Alex and Megan, and the tenant ID. | A-009: **blocked** pending owner private note. Never committed. Loader refuses `FAKE-` outside tests. |
+| U4 | Which admin account can grant tenant-wide consent. | A-009: **blocked** pending owner. A-023 after B-011. |
 | U5 | Source of the ACME Support Knowledge Base. | Decides the KB adapter's credential and any Microsoft permission. Proposed in C-002: static articles in the repository, no credential and no Microsoft permission ([bedrock-model-and-knowledge-base](../04-agent/bedrock-model-and-knowledge-base.md) section 3). |
 | U6 | Ticket source and requester mapping. | Ticket ownership policy depends on it. |
 | U7 | Whether `GET /users/{id}/managedDevices` and `$filter` on `userPrincipalName` or `userId` work in this tenant. | Affects device lookup. See [intune-integration](intune-integration.md) section 2. |

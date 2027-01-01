@@ -109,6 +109,7 @@ Proposed variables (placeholders belong in `.env.example`):
 | `VANTAR_GRANT_KEY_ARN` | KMS HMAC key for grants | from infrastructure |
 | `VANTAR_ADAPTER_ENTRA_ARN`, `VANTAR_ADAPTER_INTUNE_ARN`, `VANTAR_ADAPTER_KB_ARN` | Adapter Lambda ARNs | from infrastructure |
 | `VANTAR_TENANT_ID`, `VANTAR_ENTRA_CLIENT_ID`, `VANTAR_INTUNE_READ_CLIENT_ID`, `VANTAR_INTUNE_WIPE_CLIENT_ID` | Tenant and app identifiers (not secrets) | none |
+| `VANTAR_AGENT_ID`, `VANTAR_REGISTRY_VERIFIED_AT` | Agent registration id and UTC time of A-009 verification (not secrets) | none |
 | `VANTAR_ENTRA_SECRET_ARN`, `VANTAR_INTUNE_READ_SECRET_ARN`, `VANTAR_INTUNE_WIPE_SECRET_ARN` | Secrets Manager references | none |
 
 ## 8. Secret handling

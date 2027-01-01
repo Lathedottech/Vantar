@@ -33,4 +33,4 @@ Record every real value in a local, untracked file or in Secrets Manager. Do not
 
 ## Open items
 
-Admin consent account (D-045), license (D-042), device (D-043), tenant and user ids (D-044), registry seeding (D-070), approver account in Entra (D-072). See the [decision log](../01-architecture/decision-log.md).
+Public A-009 record (no secrets): [a-009-verification-record](a-009-verification-record.md). Wipe for the MVP is labeled dry-run (D-038). Admin consent account (D-045), license (D-042), device (D-043) and tenant and user ids (D-044) stay in the owner's private note until filled. Registry seeding (D-070) and approver-as-Entra-user (D-072) are decided. See the [decision log](../01-architecture/decision-log.md).

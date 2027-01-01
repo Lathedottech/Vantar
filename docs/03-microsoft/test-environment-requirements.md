@@ -12,19 +12,19 @@ Real Microsoft data is used nowhere yet. Everything below runs on placeholders o
 |---|---|---|---|
 | Contracts (`packages/contracts`) | Yes, in test fixtures only | Schemas accept GUID object ids and UPNs (Id pattern) | No `tenantId` field anywhere. Needed for tenant checks (section 6). |
 | Agent identity (A-013, merged) | Test helpers only | Yes. Takes identity from the ticket record, not from the agent. | Ticket records come from a fixture source. A real ticket store with verified requester ids is not built (B-007 holds the model). |
-| Authority Context builder (A-015, PR #7, open) | `fixtures/registries.json`, README and tests | Yes. Pure exact-match logic over registries, no network. Real GUIDs and UPNs fit its patterns. | The registries are static JSON. Nothing fills them from verified Graph data. |
+| Authority Context builder (A-015, merged) | `fixtures/registries.json` in tests | Yes. Pure exact-match logic over registries, no network. | Owner-filled local env through `registryDataFromEnv` (A-009). |
 | Policy files (A-007, PR #3 merged) | None | Yes. Rules read facts, not ids. | None |
 | Policy Engine (A-016) | Not built | n/a | n/a |
 | Graph authentication (A-025), registrations (A-023) | Not built | Designed in [entra-graph-integration](entra-graph-integration.md) | Real app registrations and consent need the tenant (A-009) |
 | Entra and Intune read adapters (B-034) | Not built | Designed in [intune-integration](intune-integration.md) | Everything |
 | Wipe handler (A-030, A-031) | Not built | Dry-run first by design | Real device and license |
-| Tenant verification (A-009) | Not started | n/a | Blocks every real-data step |
+| Tenant verification (A-009) | Verification record without secrets; loader rejects `FAKE-` outside tests | Ready for owner-filled local env | Live ids and enrollment (issue #55) |
 
 Findings:
 1. **A-015 supports real identity data without redesign.** It compares ids by exact string, never trusts the agent, and makes no Microsoft call. A real UPN, object id (GUID) and managed device id pass its input patterns. What changes is the data source of the registries, and the contract gains a tenant field.
 2. **Contract change needed:** add `tenantId` to the delegated identity and to resolved target attributes, so cross-tenant references can be rejected explicitly. This is a shared-contract change (Team A approval, `contract-change` issue). Not made here.
 3. **Request-time resolution stays offline by design.** Per the architecture, ownership checks at request time compare against server-held, previously verified records and make no Graph call (REQ-PO-003). Real Graph resolution happens when the requester and registries are verified and loaded (A-009, A-015 loaders), and again inside the read adapters (B-034, which post-filter by owner).
-4. **No task seeds the registries from verified tenant data.** A-009 verifies facts and A-015 loads registries, but nothing turns A-009's verified ids into the registry file. Recorded as decision D-070. No new task was created.
+4. **Registry seeding (D-070) is implemented.** `loadRegistryData(..., "verified")` and `registryDataFromEnv` refuse `FAKE-` values. Real ids are supplied by the owner in local env, never in git. Public record: [a-009-verification-record](a-009-verification-record.md).
 5. **Before A-016 and later integration tasks proceed safely:** accept A-015 (PR #7), approve the `tenantId` contract change, complete A-009 with real ids, and keep all real values out of the repository (section 5).
 
 ## 2. Tenant requirements

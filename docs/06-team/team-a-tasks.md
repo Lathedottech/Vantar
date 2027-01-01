@@ -57,10 +57,12 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 - [ ] ADR lists rejected options and states the determinism guarantee. Skeletons validate.
 
 ### A-009 · Microsoft tenant verification and integration design
-`Phase 0 · P0 · M · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: TASK-105 · Labels: team-a, microsoft, security`
+`Phase 0 · P0 · M · MVP_REQUIRED · REVIEW · Depends: none · Replaces: TASK-105 · Labels: team-a, microsoft, security`
 **Objective and scope:** Read-only verification of the ACME tenant: tenant ID, object IDs of Alex Wilber and Megan Bowen, Intune license, an enrolled dedicated test device, the administrator who can grant consent. Settle which Microsoft design assumptions hold. `needs-approval`.
 **Deliverables:** verification record without secrets, decision-log updates (U1 to U4, wipe live or dry-run).
-- [ ] Each of U1 to U4 is resolved or marked blocked with the dry-run fallback chosen.
+- [x] Each of U1 to U4 is resolved or marked blocked with the dry-run fallback chosen.
+
+Public record: [a-009-verification-record](../03-microsoft/a-009-verification-record.md). U1–U4 are blocked pending owner enrollment after issue #55. Wipe is labeled dry-run (D-038). Registry loader rejects `FAKE-` outside tests (D-070). Real ids are never in the repository.
 
 ### A-056 · Security acceptance criteria and review of delegated work
 `Phase 1 · P0 · L · MVP_REQUIRED · NOT_STARTED · Depends: none · Replaces: new · Labels: team-a, security, architecture`
@@ -138,6 +140,8 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 **Objective and scope:** Live wipe on a registry device with `deviceActionResults` reporting and `TIMEOUT_OUTCOME_UNKNOWN` handling without resending. Becomes `MVP_REQUIRED` only if A-009 confirms an Intune license and an enrolled test device. `needs-approval`.
 **Deliverables:** live path enabled by reviewed configuration.
 - [ ] A timeout never triggers a second wipe request. Live mode runs only after team sign-off and never on an unlisted device.
+
+A-009 decided labeled dry-run for the MVP (D-038). Do not enable live execution and do not grant `DeviceManagementManagedDevices.PrivilegedOperations.All` without written sign-off on the exact device. The dry-run handler (A-030) already refuses live unless `liveEnabled` is true.
 
 ### A-034 · Live Microsoft verification
 `Phase 3 · P1 · S · MVP_REQUIRED · NOT_STARTED · Depends: **B-034**, A-023 · Replaces: TASK-409 · Labels: team-a, microsoft, testing`
@@ -285,4 +289,4 @@ As of 2026-12-14. Three tasks are complete (A-001, A-002, A-003). A-003 accepted
 |---|---|---|---|---|---|---|---|---|
 | Tasks | 6 | 6 | 1 | 4 | 4 | 1 | 0 | 2 |
 
-Done: A-001, A-002, A-003, A-013. In review: A-007, A-015. In progress: A-004.
+Done: A-001, A-002, A-003, A-013. In review: A-007, A-015, A-009 (verification record, dry-run wipe, D-070 loader). In progress: A-004. A-031 stays optional and disabled.

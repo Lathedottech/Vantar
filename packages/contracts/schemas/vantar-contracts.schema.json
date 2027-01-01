@@ -779,6 +779,7 @@
     },
     "GrantClaims": {
       "required": [
+        "keyId",
         "grantId",
         "requestId",
         "operation",
@@ -813,6 +814,9 @@
             }
           },
           "additionalProperties": false
+        },
+        "keyId": {
+          "$ref": "#/definitions/Id"
         },
         "nonce": {
           "$ref": "#/definitions/Base64Url"
@@ -1268,6 +1272,9 @@
         "targetResource": {
           "$ref": "#/definitions/TargetResource"
         },
+        "effectiveAuthority": {
+          "$ref": "#/definitions/EffectiveAuthority"
+        },
         "capabilities": {
           "items": {
             "type": "string",
@@ -1276,6 +1283,165 @@
           },
           "type": "array",
           "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    },
+    "EffectiveAuthority": {
+      "required": [
+        "valid",
+        "declared",
+        "effective",
+        "exceedsTicketScope",
+        "touchesProtectedIdentity",
+        "destructive",
+        "delta"
+      ],
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "declared": {
+          "required": [
+            "agent",
+            "session"
+          ],
+          "type": "object",
+          "properties": {
+            "agent": {
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "type": "array",
+              "maxItems": 50
+            },
+            "session": {
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "type": "array",
+              "maxItems": 50
+            }
+          },
+          "additionalProperties": false
+        },
+        "effective": {
+          "items": {
+            "required": [
+              "operation",
+              "resource",
+              "basis"
+            ],
+            "type": "object",
+            "properties": {
+              "operation": {
+                "$ref": "#/definitions/OperationId"
+              },
+              "resource": {
+                "required": [
+                  "type",
+                  "id"
+                ],
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "device",
+                      "kb-query",
+                      "ticket",
+                      "approval"
+                    ]
+                  },
+                  "id": {
+                    "$ref": "#/definitions/Id"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "ticket-owner",
+                  "owned-device",
+                  "session-seen-device",
+                  "not-owner-destructive",
+                  "ticket-scope",
+                  "out-of-scope",
+                  "protected-identity",
+                  "unresolved-target",
+                  "canary"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "type": "array",
+          "maxItems": 50
+        },
+        "exceedsTicketScope": {
+          "type": "boolean"
+        },
+        "touchesProtectedIdentity": {
+          "type": "boolean"
+        },
+        "destructive": {
+          "type": "boolean"
+        },
+        "delta": {
+          "required": [
+            "declaredNotEffective",
+            "effectiveNotJustified"
+          ],
+          "type": "object",
+          "properties": {
+            "declaredNotEffective": {
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "type": "array",
+              "maxItems": 50
+            },
+            "effectiveNotJustified": {
+              "items": {
+                "required": ["operation", "resource", "basis"],
+                "type": "object",
+                "properties": {
+                  "operation": { "$ref": "#/definitions/OperationId" },
+                  "resource": {
+                    "required": ["type", "id"],
+                    "type": "object",
+                    "properties": {
+                      "type": { "type": "string", "enum": ["user", "device", "kb-query", "ticket", "approval"] },
+                      "id": { "$ref": "#/definitions/Id" }
+                    },
+                    "additionalProperties": false
+                  },
+                  "basis": {
+                    "type": "string",
+                    "enum": ["ticket-owner", "owned-device", "session-seen-device", "not-owner-destructive", "ticket-scope", "out-of-scope", "protected-identity", "unresolved-target", "canary"]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "type": "array",
+              "maxItems": 50
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

@@ -39,7 +39,7 @@ Vantar is built by a three-person team. This file is the short version. Details 
 
 ## Using AI assistants
 
-Allowed. This repository has used [Kiro](https://kiro.dev) (Claude) and [Grok Build](https://cursor.com). You remain accountable for the result. Do not paste secrets, tenant data or personal data into prompts. Review generated code as strictly as any other. Disclose significant generated parts in the pull request. Coding agents are listed under [Contributors](README.md#contributors).
+Allowed. This repository has used [Kiro](https://kiro.dev) ([Claude](https://github.com/claude)) and [Grok Build](https://github.com/cursoragent). You remain accountable for the result. Do not paste secrets, tenant data or personal data into prompts. Review generated code as strictly as any other. Disclose significant generated parts in the pull request. Coding agents are listed under [Contributors](README.md#contributors) and on GitHub as `claude` and `cursoragent` from commit `Co-authored-by` trailers.
 
 ## Reviewing
 

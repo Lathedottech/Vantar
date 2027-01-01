@@ -239,7 +239,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [coding standards](docs/05-engineering/c
 
 Human team: [Oussama Rahmani](https://github.com/ousssamarahmani), [Mohamed Amine Boughnimi](https://github.com/HammaBG), [marouan-ben](https://github.com/marouan-ben).
 
-Coding agents used on this repository: [Kiro](https://kiro.dev) (Claude) for the earlier implementation; [Grok Build](https://cursor.com) for later implementation, tests and review. Humans remain accountable for every merge. See [CONTRIBUTING](CONTRIBUTING.md).
+Coding agents used on this repository: [Kiro](https://kiro.dev) / [Claude](https://github.com/claude) for the earlier implementation; [Grok Build](https://github.com/cursoragent) (`cursoragent`) for later implementation, tests and review. Humans remain accountable for every merge. GitHub lists those agents in the repo Contributors sidebar from `Co-authored-by` trailers on merged commits. See [CONTRIBUTING](CONTRIBUTING.md).
 
 ## License
 

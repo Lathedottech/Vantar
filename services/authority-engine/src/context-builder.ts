@@ -90,31 +90,32 @@ function build(input: BuilderInput, deps: BuilderDeps): BuildResult {
       : { type: "user" as const, id: "unresolved-user", attributes: { ref: ref.slice(0, 200) } };
   };
 
+  const a = strictArgs(r.arguments, [...op.argumentKeys]);
+  if (!a) return block("unexpected arguments");
+
   switch (op.targetKind) {
     case "ticket": {
-      if (!strictArgs(r.arguments, [])) return block("unexpected arguments");
       target = { type: "ticket", id: s.ticketId };
       facts.isInTicketScope = true;
       break;
     }
     case "kb-query": {
-      const a = strictArgs(r.arguments, ["query"]);
-      if (!a || str(a.query, 1, 1000) === undefined) return block("invalid kb query");
+      if (str(a.query, 1, 1000) === undefined) return block("invalid kb query");
       target = { type: "kb-query", id: "kb-query" };
       facts.isInTicketScope = true;
       break;
     }
     case "user": {
-      const a = strictArgs(r.arguments, ["userRef"]);
-      const ref = a && str(a.userRef, 1, 320);
+      const ref = str(a.userRef, 1, 320);
       if (!ref) return block("invalid userRef");
       target = userTarget(ref);
       break;
     }
     case "device": {
-      const a = strictArgs(r.arguments, ["managedDeviceId"]);
-      const dev = a && id(a.managedDeviceId);
+      const dev = id(a.managedDeviceId);
       if (!dev) return block("invalid managedDeviceId");
+      // DeviceWipeArguments: reason is required (1..200). Get still accepts only managedDeviceId.
+      if (op.id === "intune.device.wipe" && str(a.reason, 1, 200) === undefined) return block("invalid wipe reason");
       const rec = deps.testDevices.get(dev);
       target = { type: "device", id: dev, ...(rec?.tenantId !== undefined ? { tenantId: rec.tenantId } : {}) };
       if (rec) {
@@ -125,8 +126,7 @@ function build(input: BuilderInput, deps: BuilderDeps): BuildResult {
       break;
     }
     case "approval": {
-      const a = strictArgs(r.arguments, ["approvalId"]);
-      const ap = a && id(a.approvalId);
+      const ap = id(a.approvalId);
       if (!ap) return block("invalid approvalId");
       target = { type: "approval", id: ap };
       facts.isInTicketScope = deps.approvals.belongsToSession(ap, s.sessionId);

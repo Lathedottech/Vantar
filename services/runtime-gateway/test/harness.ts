@@ -49,6 +49,10 @@ export const MEGAN_OID = "FAKE-OBJ-MEGAN";
 export const BOB_UPN = "bob.FAKE@example.invalid";
 export const ALEX_DEVICE = "FAKE-MDID-ACME-LT-884";
 export const BOB_DEVICE = "FAKE-MDID-BOB-1";
+export const WIPE_REASON = "FAKE stolen TCK-1001";
+export function wipeArgs(managedDeviceId: string): { managedDeviceId: string; reason: string } {
+  return { managedDeviceId, reason: WIPE_REASON };
+}
 export { TENANT, VERSION };
 
 const pinArtifact = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "tool-integrity", "fixtures", "approved-tool-hashes.json"), "utf8")) as {

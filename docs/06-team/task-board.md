@@ -50,7 +50,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design) | Microsoft tenant verification and integration design | P0 | M | - | NOT_STARTED |
 | | **Phase 1: Core runtime** | | | | |
 | [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) | Agent identity and ticket-bound sessions | P0 | L | A-003 | DONE |
-| [A-015](team-a-tasks.md#a-015--authority-context-and-protected-resource-resolution) | Authority Context and protected resource resolution | P0 | L | A-003, A-013 | DONE |
+| [A-015](team-a-tasks.md#a-015--authority-context-and-protected-resource-resolution) | Authority Context and protected resource resolution | P0 | L | A-003, A-013 | DONE (wipe `reason` follow-up in `fix/A-015-wipe-reason`) |
 | [A-016](team-a-tasks.md#a-016--policy-engine-core-with-ticket-ownership-policy) | Policy Engine core with ticket-ownership policy | P0 | L | A-007, A-015 | DONE |
 | [A-018](team-a-tasks.md#a-018--grant-signing-and-verification) | Grant signing and verification | P0 | M | A-004 | REVIEW |
 | [A-019](team-a-tasks.md#a-019--gateway-decision-pipeline-with-stub-adapters) | Gateway decision pipeline with stub adapters | P0 | L | A-013, A-015, A-016, A-018, **C-014** | NOT_STARTED |

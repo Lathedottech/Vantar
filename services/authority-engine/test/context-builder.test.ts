@@ -19,6 +19,8 @@ import type { BuilderInput } from "../src/types.ts";
 const fx = JSON.parse(readFileSync(new URL("../fixtures/registries.json", import.meta.url), "utf8"));
 const HASH = "a".repeat(64);
 const MEGAN = "megan.bowen@acme.onmicrosoft.com";
+const WIPE_REASON = "FAKE stolen TCK-1001";
+const wipe = (managedDeviceId: string) => ({ managedDeviceId, reason: WIPE_REASON });
 
 function deps(over: Partial<BuilderDeps> = {}): BuilderDeps {
   return {
@@ -102,7 +104,7 @@ test("[SEC-04] model-supplied identity fields make the call not ok", () => {
 });
 
 test("devices: registry device owned by Alex is eligible and owned", () => {
-  const r = ok(input("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884" }));
+  const r = ok(input("intune.device.wipe", wipe("FAKE-MDID-ACME-LT-884")));
   assert.deepEqual(r.facts.target, {
     isInTicketScope: true,
     isProtectedIdentity: false,
@@ -111,11 +113,13 @@ test("devices: registry device owned by Alex is eligible and owned", () => {
   });
   assert.equal(r.facts.operationClass, "destructive");
   assert.equal(r.context.targetResource.type, "device");
+  ok(input("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884", reason: "x".repeat(200) }));
 });
 
 test("devices: unlisted device is all false; wipe shows not eligible", () => {
-  for (const op of ["intune.device.get", "intune.device.wipe"]) {
-    const r = ok(input(op, { managedDeviceId: "FAKE-MDID-UNKNOWN" }));
+  const get = ok(input("intune.device.get", { managedDeviceId: "FAKE-MDID-UNKNOWN" }));
+  const wipeUnknown = ok(input("intune.device.wipe", wipe("FAKE-MDID-UNKNOWN")));
+  for (const r of [get, wipeUnknown]) {
     assert.deepEqual(r.facts.target, {
       isInTicketScope: false,
       isProtectedIdentity: false,
@@ -163,6 +167,11 @@ test("fail closed on bad input", () => {
     input("entra.user.get", []),
     input("intune.device.get", { managedDeviceId: "bad id" }),
     input("intune.device.get", { managedDeviceId: "a".repeat(129) }),
+    input("intune.device.get", { managedDeviceId: "FAKE-MDID-ACME-LT-884", reason: WIPE_REASON }),
+    input("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884" }),
+    input("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884", reason: "" }),
+    input("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884", reason: "x".repeat(201) }),
+    input("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884", reason: WIPE_REASON, keepUserData: true }),
     input("ticket.get", { ticketId: "TCK-2" }),
     { ...input("ticket.get", {}), presentedDefinitionHash: undefined },
     { ...input("ticket.get", {}), presentedDefinitionHash: "xyz" },
@@ -202,7 +211,7 @@ test("builder never calls fetch", () => {
   globalThis.fetch = (() => { calls++; return Promise.reject(new Error("no")); }) as typeof fetch;
   try {
     ok(input("entra.user.get", { userRef: MEGAN }));
-    ok(input("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884" }));
+    ok(input("intune.device.wipe", wipe("FAKE-MDID-ACME-LT-884")));
   } finally {
     globalThis.fetch = orig;
   }
@@ -266,7 +275,7 @@ test("[D-071] a tenantId tool argument is rejected for every operation", () => {
     ["entra.user.authMethods.list", { userRef: MEGAN }],
     ["intune.device.list", { userRef: MEGAN }],
     ["intune.device.get", { managedDeviceId: "FAKE-MDID-ACME-LT-884" }],
-    ["intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884" }],
+    ["intune.device.wipe", wipe("FAKE-MDID-ACME-LT-884")],
     ["approval.status", { approvalId: "appr-1" }],
   ];
   for (const [op, args] of cases) {

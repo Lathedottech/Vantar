@@ -17,6 +17,7 @@ It evaluates identity, context, permissions and tool integrity before protected 
   <img alt="Platform: AWS Amplify (planned)" src="https://img.shields.io/badge/Platform-AWS%20Amplify%20(planned)-5b4bd5?labelColor=1f2328" />
   <img alt="Language: TypeScript (planned)" src="https://img.shields.io/badge/Language-TypeScript%20(planned)-3178c6?labelColor=1f2328" />
   <img alt="Status: design phase" src="https://img.shields.io/badge/Status-design%20phase-6e7781?labelColor=1f2328" />
+  <img alt="Built with Grok Build" src="https://img.shields.io/badge/Built%20with-Grok%20Build-1a1a1a?labelColor=1f2328" />
 </p>
 
 <p>
@@ -233,6 +234,12 @@ Vantar is being prepared as a submission to the AWS Amplify Your Ideas hackathon
 ## Contributing and development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [coding standards](docs/05-engineering/coding-standards.md), [testing strategy](docs/05-engineering/testing-strategy.md) and [API contracts](docs/05-engineering/api-contracts.md). Build and run instructions will be added when the first component exists.
+
+## Contributors
+
+Human team: [Oussama Rahmani](https://github.com/ousssamarahmani), [Mohamed Amine Boughnimi](https://github.com/HammaBG), [marouan-ben](https://github.com/marouan-ben).
+
+Coding agents used on this repository: [Kiro](https://kiro.dev) (Claude) for the earlier implementation; [Grok Build](https://cursor.com) for later implementation, tests and review. Humans remain accountable for every merge. See [CONTRIBUTING](CONTRIBUTING.md).
 
 ## License
 

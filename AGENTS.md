@@ -1,6 +1,6 @@
 # AGENTS
 
-Guidance for coding agents (Kiro and others) working in this repository. Full rules: [CONTRIBUTING](CONTRIBUTING.md), [coding standards](docs/05-engineering/coding-standards.md), [PR and review rules](docs/06-team/pr-review-guidelines.md).
+Guidance for coding agents working in this repository, including **Grok Build**, Kiro, and others. Full rules: [CONTRIBUTING](CONTRIBUTING.md), [coding standards](docs/05-engineering/coding-standards.md), [PR and review rules](docs/06-team/pr-review-guidelines.md).
 
 ## Before you change anything
 

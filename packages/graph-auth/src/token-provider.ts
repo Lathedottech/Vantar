@@ -4,6 +4,8 @@ import type { CredentialProvider, GraphEndpoints, FetchLike, GraphCertificate, L
 
 const SAFETY_MARGIN_MS = 60_000;
 const ASSERTION_TTL_SECONDS = 540;
+const BACKDATE_SECONDS = 60;
+const GRAPH_APP_ID = "00000003-0000-0000-c000-000000000000";
 const MAX_TOKEN_RESPONSE_BYTES = 64 * 1024;
 
 /** Carries a code and a fixed reason only. The message never contains upstream or secret content. */
@@ -55,6 +57,9 @@ function thumbprints(cert: GraphCertificate): { s256: string; s1?: string } {
     if (/^[0-9a-fA-F]{64}$/.test(given)) s256 = Buffer.from(given, "hex").toString("base64url");
     else if (/^[A-Za-z0-9_-]{43}$/.test(given)) s256 = given;
     else throw new GraphAuthError("INTERNAL", "BAD_THUMBPRINT");
+    if (der !== undefined && der.length > 0 && createHash("sha256").update(der).digest("base64url") !== s256) {
+      throw new GraphAuthError("INTERNAL", "THUMBPRINT_MISMATCH");
+    }
   } else if (der !== undefined && der.length > 0) {
     s256 = createHash("sha256").update(der).digest("base64url");
   }
@@ -75,7 +80,8 @@ export function buildClientAssertion(args: {
   const t = thumbprints(args.cert);
   const header: Record<string, string> = { alg: "RS256", typ: "JWT", "x5t#S256": t.s256 };
   if (t.s1 !== undefined) header["x5t"] = t.s1;
-  const iat = Math.floor(args.nowMs / 1000);
+  const nowSec = Math.floor(args.nowMs / 1000);
+  const iat = nowSec - BACKDATE_SECONDS;
   const payload = {
     aud: `${args.audienceBaseUrl.replace(/\/$/, "")}/${args.tenantId}/oauth2/v2.0/token`,
     iss: args.clientId,
@@ -83,7 +89,7 @@ export function buildClientAssertion(args: {
     jti: args.jti,
     nbf: iat,
     iat,
-    exp: iat + ASSERTION_TTL_SECONDS,
+    exp: nowSec + ASSERTION_TTL_SECONDS,
   };
   const input = `${b64u(JSON.stringify(header))}.${b64u(JSON.stringify(payload))}`;
   try {
@@ -95,15 +101,39 @@ export function buildClientAssertion(args: {
   }
 }
 
-/** Reads only `tid`. The token arrived over TLS from the token endpoint; nothing else in it is trusted. */
-export function readTid(token: string): string | null {
+/** Decodes the payload for sanity checks only. The signature is not verified. */
+function readPayload(token: string): Record<string, unknown> | null {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   try {
     const p: unknown = JSON.parse(Buffer.from(parts[1] as string, "base64url").toString("utf8"));
-    if (typeof p === "object" && p !== null && "tid" in p && typeof p.tid === "string") return p.tid;
+    if (typeof p === "object" && p !== null && !Array.isArray(p)) return p as Record<string, unknown>;
   } catch {
     return null;
+  }
+  return null;
+}
+/** Reads only `tid`. The token arrived over TLS from the token endpoint; nothing else in it is trusted. */
+export function readTid(token: string): string | null {
+  const p = readPayload(token);
+  return p !== null && typeof p["tid"] === "string" ? p["tid"] : null;
+}
+/** Returns null when the claims are acceptable, otherwise a fixed reason. Missing or malformed tid fails closed. */
+export function checkTokenClaims(
+  token: string,
+  expected: { readonly tenantId: string; readonly clientId: string; readonly audiences: readonly string[] },
+): "TENANT_MISMATCH" | "TOKEN_CLAIMS_REJECTED" | null {
+  const p = readPayload(token);
+  const tid = p === null ? undefined : p["tid"];
+  if (p === null || typeof tid !== "string" || tid.toLowerCase() !== expected.tenantId.toLowerCase()) return "TENANT_MISMATCH";
+  if (p["idtyp"] !== undefined && p["idtyp"] !== "app") return "TOKEN_CLAIMS_REJECTED";
+  for (const name of ["appid", "azp"]) {
+    const v = p[name];
+    if (v !== undefined && (typeof v !== "string" || v.toLowerCase() !== expected.clientId.toLowerCase())) return "TOKEN_CLAIMS_REJECTED";
+  }
+  const aud = p["aud"];
+  if (aud !== undefined && (typeof aud !== "string" || !expected.audiences.some((a) => a.toLowerCase() === aud.toLowerCase()))) {
+    return "TOKEN_CLAIMS_REJECTED";
   }
   return null;
 }
@@ -134,6 +164,8 @@ export function createTokenProvider(o: TokenProviderOptions): TokenProvider {
   const base = new URL(o.endpoints.authorityBaseUrl);
   if (base.protocol !== "https:" && !isLoopbackHttp(base)) throw new GraphAuthError("INTERNAL", "BAD_AUTHORITY_CONFIG");
   const tokenUrl = `${base.origin}/${o.tenantId}/oauth2/v2.0/token`;
+  const graphOrigin = new URL(o.endpoints.graphBaseUrl).origin;
+  const audiences = [graphOrigin, `${graphOrigin}/`, GRAPH_APP_ID, ...(o.endpoints.graphAudiences ?? [])];
   const rand = o.random ?? ((n: number) => randomBytes(n));
   let cached: { token: string; expiresAtMs: number } | undefined;
   let inflight: Promise<string> | undefined;
@@ -164,7 +196,8 @@ export function createTokenProvider(o: TokenProviderOptions): TokenProvider {
         body: body.toString(),
       });
       status = res.status;
-      text = status === 200 ? await readBoundedText(res, MAX_TOKEN_RESPONSE_BYTES) : (await res.arrayBuffer().catch(() => undefined), "");
+      // Bounded on every status so an error body cannot be streamed without limit.
+      text = await readBoundedText(res, MAX_TOKEN_RESPONSE_BYTES);
     } catch {
       o.log?.({ level: "warn", code: "TOKEN_REQUEST_FAILED" });
       throw new GraphAuthError("UPSTREAM_UNAVAILABLE", "TOKEN_ENDPOINT_UNREACHABLE");
@@ -192,9 +225,10 @@ export function createTokenProvider(o: TokenProviderOptions): TokenProvider {
     const ttlSeconds = typeof ttl === "number" ? ttl : typeof ttl === "string" ? Number(ttl) : NaN;
     if (!Number.isFinite(ttlSeconds) || ttlSeconds <= 0) throw new GraphAuthError("INVALID_RESPONSE", "TOKEN_RESPONSE_INVALID");
     // Tenant check (D-071): reject before the token is cached or returned.
-    if (readTid(token) !== o.tenantId) {
-      o.log?.({ level: "error", code: "TENANT_MISMATCH" });
-      throw new GraphAuthError("PERMISSION_MISSING", "TENANT_MISMATCH");
+    const claimFailure = checkTokenClaims(token, { tenantId: o.tenantId, clientId: o.clientId, audiences });
+    if (claimFailure !== null) {
+      o.log?.({ level: "error", code: claimFailure });
+      throw new GraphAuthError("PERMISSION_MISSING", claimFailure);
     }
     const expiresAtMs = o.clock.now() + ttlSeconds * 1000 - SAFETY_MARGIN_MS;
     cached = expiresAtMs > o.clock.now() ? { token, expiresAtMs } : undefined;

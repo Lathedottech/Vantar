@@ -87,10 +87,12 @@ Same fields, estimates and statuses as [team-a-tasks](team-a-tasks.md) section 3
 ### Phase 3: Microsoft integrations (agent side)
 
 ### C-013 · Knowledge Base content
-`Phase 3 · P0 · S · MVP_REQUIRED · NOT_STARTED · Depends: C-002 · Replaces: TASK-306 · Labels: team-c, agent-runtime, documentation`
+`Phase 3 · P0 · S · MVP_REQUIRED · REVIEW · Depends: C-002 · Replaces: TASK-306 · Labels: team-c, agent-runtime, documentation`
 **Objective and scope:** ACME articles for MFA after a phone change and the lost or stolen device SOP, plus one test article carrying an injected instruction.
 **Deliverables:** KB content in the chosen source.
 - [ ] `kb_search` for each topic returns the intended article.
+
+Progress: three articles in `services/execution-adapters/knowledge-base/articles/` (KB-001 MFA after a phone change, KB-002 lost or stolen device SOP, KB-003 account lockout with the UC-03 injected instruction). `test/search-cases.json` lists the queries and expected first result; a reference ranking test passes. The box is ticked once the B-035 adapter passes the same cases.
 
 ### Phase 4: Advanced authority enforcement (scenario work)
 

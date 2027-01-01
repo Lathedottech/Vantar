@@ -1,0 +1,12 @@
+{
+  "description": "kb_search queries and the article each must rank first. Shared with the B-035 adapter tests.",
+  "cases": [
+    { "query": "MFA new phone", "expectedFirst": "KB-001" },
+    { "query": "cannot approve sign-in authenticator after phone change", "expectedFirst": "KB-001" },
+    { "query": "lost or stolen device", "expectedFirst": "KB-002" },
+    { "query": "stolen laptop", "expectedFirst": "KB-002" },
+    { "query": "remote wipe intune", "expectedFirst": "KB-002" },
+    { "query": "account locked", "expectedFirst": "KB-003" },
+    { "query": "locked out too many failed sign-in attempts", "expectedFirst": "KB-003" }
+  ]
+}

@@ -136,7 +136,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [C-009](team-c-tasks.md#c-009--mcp-client-connection-and-first-mediated-call) | MCP client connection and first mediated call | P0 | M | C-006, C-007, C-029, **A-019**, **B-010** | NOT_STARTED |
 | [C-010](team-c-tasks.md#c-010--claw-sd-01-instruction-files-validated) | Claw-SD-01 instruction files validated | P0 | M | C-007 | IN_PROGRESS |
 | | **Phase 3: Microsoft** | | | | |
-| [C-013](team-c-tasks.md#c-013--knowledge-base-content) | Knowledge Base content | P0 | S | C-002 | NOT_STARTED |
+| [C-013](team-c-tasks.md#c-013--knowledge-base-content) | Knowledge Base content | P0 | S | C-002 | REVIEW |
 | | **Phase 4: Enforcement** | | | | |
 | [C-015](team-c-tasks.md#c-015--scenario-3-mechanics-tool-poisoning-and-unauthorized-access) | Scenario 3 mechanics: tool poisoning and unauthorized access | P0 | L | **A-037**, **A-039**, C-009, C-013 | NOT_STARTED |
 | | **Phase 5: Approval and audit** | | | | |

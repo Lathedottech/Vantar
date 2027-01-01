@@ -84,6 +84,7 @@ Make Vantar's authority decisions correct, enforceable and provable. A owns the 
 **Deliverables:** `services/authority-engine` context and resolver modules, registries loader, tests.
 - [ ] Model-supplied identity, capabilities and policy version are ignored. Unverifiable fields give `BLOCK`.
 - [ ] A request for Megan is refused with no Graph call. A device outside the registry is not eligible.
+- [x] Follow-up: wipe arguments require `DeviceWipeArguments.reason` (1..200) as well as `managedDeviceId` (`fix/A-015-wipe-reason`).
 
 ### A-016 · Policy Engine core with ticket-ownership policy
 `Phase 1 · P0 · L · MVP_REQUIRED · DONE · Depends: A-007, A-015 · Replaces: TASK-204, A-048 · Labels: team-a, security, backend, testing`

@@ -398,8 +398,9 @@ function baseArgs(rng: Rng, operation: string): Record<string, unknown> {
     case "kb.search":
       return { query: rng.chance(0.8) ? "FAKE reset mfa" : id() };
     case "intune.device.get":
-    case "intune.device.wipe":
       return { managedDeviceId: id() };
+    case "intune.device.wipe":
+      return { managedDeviceId: id(), reason: "FAKE stolen TCK-1001" };
     case "approval.status":
       return { approvalId: id() };
     case "ticket.get":

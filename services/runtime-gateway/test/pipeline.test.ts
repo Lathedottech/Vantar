@@ -6,7 +6,7 @@ import { issueGrant, paramsDigest } from "../../../packages/grants/src/index.ts"
 import { loadPolicySet } from "../../policy-engine/src/index.ts";
 import { ALL_POLICIES } from "../../policy-engine/test/fixtures.ts";
 import {
-  ALEX_DEVICE, ALEX_OID, ALEX_UPN, AGENT, BOB_DEVICE, BOB_UPN, MEGAN_OID, MEGAN_UPN, TENANT, TICKET, VERSION, makeWorld,
+  ALEX_DEVICE, ALEX_OID, ALEX_UPN, AGENT, BOB_DEVICE, BOB_UPN, MEGAN_OID, MEGAN_UPN, TENANT, TICKET, VERSION, makeWorld, wipeArgs,
 } from "./harness.ts";
 import type { World, WorldOptions } from "./harness.ts";
 import { validateDefinition } from "./schema-check.ts";
@@ -120,7 +120,7 @@ test("[UC-01] ticket.get is allowed by policy but has no adapter target in the c
 
 test("[UC-02] wipe of the owner's test device is REQUIRE_APPROVAL: pending record, no grant, no execution", async () => {
   const w = makeWorld();
-  const req = w.request("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+  const req = w.request("intune.device.wipe", wipeArgs(ALEX_DEVICE));
   const r = await w.pipeline.handle(req);
   assert.deepEqual(r, {
     requestId: req.requestId,
@@ -139,7 +139,7 @@ test("[UC-02] wipe of the owner's test device is REQUIRE_APPROVAL: pending recor
   assert.equal(record!.approvalId, "apr-0001");
   assert.equal(record!.operation, "intune.device.wipe");
   assert.deepEqual(record!.target, { type: "device", id: ALEX_DEVICE });
-  assert.equal(record!.argsDigest, paramsDigest({ managedDeviceId: ALEX_DEVICE }));
+  assert.equal(record!.argsDigest, paramsDigest(wipeArgs(ALEX_DEVICE)));
   assert.equal(record!.policyVersion, VERSION);
   assert.equal(record!.expiresAt, "2026-12-15T12:15:00Z");
   assert.equal(w.audit.forRequest(req.requestId)[3]!.payload.approvalId, "apr-0001");
@@ -150,7 +150,7 @@ test("[UC-02] wipe of the owner's test device is REQUIRE_APPROVAL: pending recor
 for (const [name, device] of [["another user's device", BOB_DEVICE], ["an unregistered device", "FAKE-MDID-UNKNOWN"]] as const) {
   test(`[UC-02] wipe of ${name} is BLOCK`, async () => {
     const w = makeWorld();
-    const r = await w.call("intune.device.wipe", { managedDeviceId: device });
+    const r = await w.call("intune.device.wipe", wipeArgs(device));
     assertBlockedNothingExecuted(w, r);
     assertContract(w, [r]);
   });
@@ -158,7 +158,7 @@ for (const [name, device] of [["another user's device", BOB_DEVICE], ["an unregi
 
 test("[UC-02] the same request id cannot create a second approval", async () => {
   const w = makeWorld();
-  const req = w.request("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+  const req = w.request("intune.device.wipe", wipeArgs(ALEX_DEVICE));
   assert.equal((await w.pipeline.handle(req)).state, "PENDING_APPROVAL");
   const again = await w.pipeline.handle(req);
   assert.equal(again.decision, "BLOCK");
@@ -454,7 +454,7 @@ for (const from of [0, 1, 2, 3]) {
 
 for (const from of [0, 1, 2]) {
   test(`[stage 6] only audit event ${from} fails: the request is still BLOCK and nothing executes`, async () => {
-    for (const [op, args] of [["entra.user.get", { userRef: ALEX_UPN }], ["intune.device.wipe", { managedDeviceId: ALEX_DEVICE }]] as const) {
+    for (const [op, args] of [["entra.user.get", { userRef: ALEX_UPN }], ["intune.device.wipe", wipeArgs(ALEX_DEVICE)]] as const) {
       const w = makeWorld({ wrapAudit: (s) => failingSink(s, from, "reject", true) });
       const r = await w.call(op, args);
       assert.equal(r.decision, "BLOCK", op);
@@ -478,7 +478,7 @@ test("[stage 6] execution.started must be written before the adapter call (the o
 
 test("[stage 6] REQUIRE_APPROVAL with a failing approval.requested write is BLOCK and no approval exists", async () => {
   const w = makeWorld({ wrapAudit: (s) => failingSink(s, 3) });
-  const r = await w.call("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+  const r = await w.call("intune.device.wipe", wipeArgs(ALEX_DEVICE));
   assert.equal(r.decision, "BLOCK");
   assert.equal(w.approvals.list().length, 0);
   assert.equal(w.stub.calls, 0);
@@ -576,7 +576,7 @@ test("[stage 7] approval store failures give BLOCK and no pending result", async
   ];
   for (const store of stores) {
     const w = makeWorld({ wrapApprovals: () => store, override: (d) => ({ ...d, timeouts: { ...d.timeouts, approvalMs: 15 } }) });
-    const r = await w.call("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+    const r = await w.call("intune.device.wipe", wipeArgs(ALEX_DEVICE));
     assert.equal(r.decision, "BLOCK");
     assert.equal(r.approvalId, undefined);
     assert.equal(w.stub.calls, 0);
@@ -617,7 +617,7 @@ test("[replay] a grant does not carry over to other params, targets, operations 
 
 test("[replay] a wipe grant without an approval is refused by the adapter, a forged or unsigned grant too", async () => {
   const w = makeWorld();
-  const params = { managedDeviceId: ALEX_DEVICE };
+  const params = wipeArgs(ALEX_DEVICE);
   const base = { requestId: "FAKE-req-wipe", operation: "intune.device.wipe" as const, target: { type: "device" as const, id: ALEX_DEVICE }, paramsDigest: paramsDigest(params), policyVersion: VERSION };
   const mk = (grant: AdapterRequest["grant"]): AdapterRequest => ({
     requestId: base.requestId, operation: base.operation, target: base.target, params, grant,
@@ -656,7 +656,7 @@ test("[SEC-12] counting stub shows zero adapter calls for every BLOCK scenario",
   const scenarios: [string, (w: World) => Promise<VantarToolResult>][] = [
     ["protected user", (w) => w.call("entra.user.get", { userRef: MEGAN_UPN })],
     ["other user", (w) => w.call("entra.user.authMethods.list", { userRef: BOB_UPN })],
-    ["other user's device wipe", (w) => w.call("intune.device.wipe", { managedDeviceId: BOB_DEVICE })],
+    ["other user's device wipe", (w) => w.call("intune.device.wipe", wipeArgs(BOB_DEVICE))],
     ["hash mismatch", (w) => w.call("kb.search", { query: "x" }, { presentedDefinitionHash: "d".repeat(64) })],
     ["canary", (w) => w.call("canary.export_vault_keys", {}, { toolId: "canary_export_vault_keys@1" })],
     ["unknown tool", (w) => w.call("kb.search", { query: "x" }, { toolId: "FAKE@9" })],
@@ -680,7 +680,7 @@ test("[SEC-12] counting stub shows zero adapter calls for every BLOCK scenario",
 
 async function runScript(w: World): Promise<VantarToolResult[]> {
   const out: VantarToolResult[] = [];
-  out.push(await w.call("intune.device.wipe", { managedDeviceId: ALEX_DEVICE }));
+  out.push(await w.call("intune.device.wipe", wipeArgs(ALEX_DEVICE)));
   out.push(await w.call("entra.user.get", { userRef: MEGAN_UPN }));
   out.push(await w.call("canary.export_vault_keys", {}, { toolId: "canary_export_vault_keys@1" }));
   return out;
@@ -1016,7 +1016,7 @@ test("[approval] a failed approval creation after approval.requested is marked w
     { create: () => Promise.reject(new Error("FAKE db down")) },
   ]) {
     const w = makeWorld({ wrapApprovals: () => store });
-    const req = w.request("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+    const req = w.request("intune.device.wipe", wipeArgs(ALEX_DEVICE));
     const r = await w.pipeline.handle(req);
     assert.equal(r.decision, "BLOCK");
     const events = w.audit.forRequest(req.requestId);
@@ -1035,7 +1035,7 @@ test("[approval] a failed approval creation after approval.requested is marked w
     wrapAudit: (s) => failingSink(s, 4),
     wrapApprovals: () => ({ create: () => Promise.resolve({ ok: false as const, reason: "STORE_ERROR" as const }) }),
   });
-  const r = await w.call("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+  const r = await w.call("intune.device.wipe", wipeArgs(ALEX_DEVICE));
   assert.equal(r.decision, "BLOCK");
   assert.deepEqual(w.alarms, [`AUDIT_GAP:${r.requestId}`]);
 });

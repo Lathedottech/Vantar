@@ -14,7 +14,10 @@ import type {
 export const WIPE_OPERATION = "intune.device.wipe" as const;
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$/;
-const PARAM_KEYS = ["managedDeviceId", "reason"];
+/** DeviceWipeArguments: exactly managedDeviceId and reason. Wipe flags are policy-fixed, never caller-supplied. */
+const PARAM_KEYS = ["managedDeviceId", "reason"] as const;
+const REASON_MIN = 1;
+const REASON_MAX = 200;
 const DEFAULT_EXECUTOR_TIMEOUT_MS = 30_000;
 const DEFAULT_STORE_TIMEOUT_MS = 10_000;
 const MAX_TIMEOUT_MS = 600_000;
@@ -157,8 +160,8 @@ export function createWipeHandler(deps: WipeHandlerDeps): WipeHandler {
         keys.length === PARAM_KEYS.length &&
         PARAM_KEYS.every((k) => keys.includes(k)) &&
         typeof params["reason"] === "string" &&
-        params["reason"].length >= 1 &&
-        params["reason"].length <= 200;
+        params["reason"].length >= REASON_MIN &&
+        params["reason"].length <= REASON_MAX;
       if (!paramsFixed) return refuse(requestId, "DENIED", "PRECONDITION_FAILED", "PARAMS_NOT_POLICY_FIXED");
       if (params["managedDeviceId"] !== targetRef.id) {
         return refuse(requestId, "DENIED", "TARGET_MISMATCH", "TARGET_PARAM_MISMATCH");

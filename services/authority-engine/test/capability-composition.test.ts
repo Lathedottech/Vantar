@@ -57,7 +57,7 @@ function run(operation: string, args: unknown, sessionCaps: string[] = ["ticket.
 const OWNER = { userRef: fx.ticketOwner.upn };
 const OTHER = { userRef: "zoe.other@other.onmicrosoft.com" };
 const MEGAN = { userRef: "megan.bowen@acme.onmicrosoft.com" };
-const OWN_DEV = { managedDeviceId: "FAKE-MDID-ACME-LT-884" };
+const OWN_DEV = { managedDeviceId: "FAKE-MDID-ACME-LT-884", reason: "FAKE stolen TCK-1001" };
 
 test("plain owner read gives NONE", () => {
   const { out } = run("entra.user.get", OWNER);
@@ -81,7 +81,7 @@ test("user read then wipe of the owner's device escalates", () => {
 
 test("owner and non-owner differ for the same session", () => {
   const owner = run("intune.device.wipe", OWN_DEV, ["user.read"]).out;
-  const other = run("intune.device.wipe", { managedDeviceId: "FAKE-MDID-OTHER-T-1" }, ["user.read"]).out;
+  const other = run("intune.device.wipe", { managedDeviceId: "FAKE-MDID-OTHER-T-1", reason: "FAKE stolen TCK-1001" }, ["user.read"]).out;
   assert.equal(owner.compositionResult, "ESCALATED");
   assert.equal(other.compositionResult, "BLOCKED");
   assert.ok(other.findings.some((f) => f.rule === "user-read-plus-device-wipe"));

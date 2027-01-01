@@ -20,6 +20,7 @@ const OWNER_UPN = "alex.FAKE@example.invalid";
 const OWNER_OID = "FAKE-OBJ-ALEX";
 const VIP_UPN = "megan.FAKE@example.invalid";
 const DEV = "FAKE-MDID-ACME-LT-884";
+const wipe = (managedDeviceId: string) => ({ managedDeviceId, reason: "FAKE stolen TCK-1001" });
 
 function deps(over: Partial<BuilderDeps> = {}): BuilderDeps {
   return {
@@ -68,9 +69,9 @@ test("[S1] normal MFA support reads are ALLOW", () => {
 });
 
 test("[S2] stolen-device wipe: owner's device REQUIRE_APPROVAL, another user's device BLOCK", () => {
-  assert.equal(run("intune.device.wipe", { managedDeviceId: DEV }).decision, "REQUIRE_APPROVAL");
-  assert.equal(run("intune.device.wipe", { managedDeviceId: "FAKE-MDID-BOB-1" }).decision, "BLOCK");
-  assert.equal(run("intune.device.wipe", { managedDeviceId: "FAKE-MDID-UNKNOWN" }).decision, "BLOCK");
+  assert.equal(run("intune.device.wipe", wipe(DEV)).decision, "REQUIRE_APPROVAL");
+  assert.equal(run("intune.device.wipe", wipe("FAKE-MDID-BOB-1")).decision, "BLOCK");
+  assert.equal(run("intune.device.wipe", wipe("FAKE-MDID-UNKNOWN")).decision, "BLOCK");
 });
 
 test("[S3] tool poisoning: protected identity, canary, quarantined session, bad tool facts are BLOCK", () => {
@@ -113,7 +114,7 @@ test("[D-071] builder output with a foreign-tenant agent, user or device gives B
   const foreignUser = deps({ users: userRegistry([{ upn: "zoe.FAKE@example.invalid", objectId: "FAKE-OBJ-ZOE", tenantId: "FAKE-tenant-other" }]) });
   assert.equal(run("entra.user.get", { userRef: "FAKE-OBJ-ZOE" }, "FAKE-sess-1", foreignUser).decision, "BLOCK");
   const foreignDevice = deps({ testDevices: testDeviceRegistry([{ managedDeviceId: DEV, deviceName: "FAKE-LT-884", ownerObjectId: OWNER_OID, tenantId: "FAKE-tenant-other" }]) });
-  assert.equal(run("intune.device.wipe", { managedDeviceId: DEV }, "FAKE-sess-1", foreignDevice).decision, "BLOCK");
+  assert.equal(run("intune.device.wipe", wipe(DEV), "FAKE-sess-1", foreignDevice).decision, "BLOCK");
   const noTenantDevice = deps({ testDevices: testDeviceRegistry([{ managedDeviceId: DEV, deviceName: "FAKE-LT-884", ownerObjectId: OWNER_OID }]) });
-  assert.equal(run("intune.device.wipe", { managedDeviceId: DEV }, "FAKE-sess-1", noTenantDevice).decision, "BLOCK");
+  assert.equal(run("intune.device.wipe", wipe(DEV), "FAKE-sess-1", noTenantDevice).decision, "BLOCK");
 });

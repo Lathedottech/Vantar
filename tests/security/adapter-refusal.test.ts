@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { InMemoryUsedGrantStore, hmacTestSigner, issueGrant, paramsDigest, verifyGrant } from "../../packages/grants/src/index.ts";
 import type { Grant, RejectReason, Signer } from "../../packages/grants/src/index.ts";
-import { ALEX_DEVICE, ALEX_UPN, makeWorld } from "../../services/runtime-gateway/test/harness.ts";
+import { ALEX_DEVICE, ALEX_UPN, makeWorld, wipeArgs } from "../../services/runtime-gateway/test/harness.ts";
 import type { World } from "../../services/runtime-gateway/test/harness.ts";
 import type { AdapterRequest, ExecutionAdapter, OperationId } from "../../services/runtime-gateway/src/index.ts";
 
@@ -155,7 +155,7 @@ test("[SEC-14] adapter refuses a replayed grant: the first use executes, the sec
 test("[SEC-14] adapter refuses a wipe grant that carries no approval, even when it is correctly signed", async () => {
   const { w } = await captureFromGateway();
   const adapter = createVerifyingAdapter(w.signer, w.clock);
-  const params = { managedDeviceId: ALEX_DEVICE };
+  const params = wipeArgs(ALEX_DEVICE);
   const target = { type: "device", id: ALEX_DEVICE } as const;
   const grant = await issueGrant({ requestId: "FAKE-req-wipe", operation: WIPE, target, paramsDigest: paramsDigest(params), policyVersion: w.deps.policySet.version }, w.signer, w.clock, 30);
   const req: AdapterRequest = { requestId: "FAKE-req-wipe", operation: WIPE, target, params, grant, context: { agentId: "FAKE-claw-sd-01", sessionId: "FAKE-ses", taskId: "FAKE-TCK-1", policyVersion: w.deps.policySet.version } };
@@ -205,10 +205,10 @@ test("[SEC-14] the gateway path never produces a grant that an independent adapt
     ["entra.user.authMethods.list", { userRef: "FAKE-OBJ-ALEX" }],
     ["intune.device.list", { userRef: ALEX_UPN }],
     ["intune.device.get", { managedDeviceId: ALEX_DEVICE }],
-    ["intune.device.wipe", { managedDeviceId: ALEX_DEVICE }],
+    ["intune.device.wipe", wipeArgs(ALEX_DEVICE)],
     ["entra.user.get", { userRef: "megan.FAKE@example.invalid" }],
     ["entra.user.get", { userRef: "bob.FAKE@example.invalid" }],
-    ["intune.device.wipe", { managedDeviceId: "FAKE-MDID-BOB-1" }],
+    ["intune.device.wipe", wipeArgs("FAKE-MDID-BOB-1")],
   ];
   for (let round = 0; round < 5; round += 1) for (const [op, args] of calls) await w.call(op, args);
   assert.ok(verifying !== undefined);

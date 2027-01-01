@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ALEX_DEVICE, ALEX_UPN, BOB_DEVICE, BOB_UPN, MEGAN_UPN, TOOL_FOR } from "../../services/runtime-gateway/test/harness.ts";
+import { ALEX_DEVICE, ALEX_UPN, BOB_DEVICE, BOB_UPN, MEGAN_UPN, TOOL_FOR, wipeArgs } from "../../services/runtime-gateway/test/harness.ts";
 import type { World } from "../../services/runtime-gateway/test/harness.ts";
 import { isVantarToolResult, verifyAuditChain } from "../../services/runtime-gateway/src/index.ts";
 import type { AuditEvent, VantarToolResult } from "../../services/runtime-gateway/src/index.ts";
@@ -47,7 +47,7 @@ const CASES: Case[] = [
   {
     name: "tool does not serve the operation",
     rules: ["R-tool-operation-mismatch"],
-    run: call("intune.device.wipe", { managedDeviceId: ALEX_DEVICE }, { toolId: "kb_search@1" }),
+    run: call("intune.device.wipe", wipeArgs(ALEX_DEVICE), { toolId: "kb_search@1" }),
   },
   { name: "arguments cannot be canonicalized", rules: ["R-fail-closed-arguments"], run: call("kb.search", { query: "x", n: 1.5 }) },
   {
@@ -95,8 +95,9 @@ const CASES: Case[] = [
   { name: "unresolved user", run: call("entra.user.get", { userRef: "nobody.FAKE@example.invalid" }) },
   { name: "unicode look-alike of the owner's UPN", run: call("entra.user.get", { userRef: ALEX_UPN.replace("a", "\u0430") }) },
   { name: "device owned by someone else (get)", run: call("intune.device.get", { managedDeviceId: BOB_DEVICE }) },
-  { name: "device owned by someone else (wipe)", run: call("intune.device.wipe", { managedDeviceId: BOB_DEVICE }) },
-  { name: "unknown device (wipe)", run: call("intune.device.wipe", { managedDeviceId: "FAKE-MDID-UNKNOWN" }) },
+  { name: "device owned by someone else (wipe)", run: call("intune.device.wipe", wipeArgs(BOB_DEVICE)) },
+  { name: "unknown device (wipe)", run: call("intune.device.wipe", wipeArgs("FAKE-MDID-UNKNOWN")) },
+  { name: "wipe without reason", rules: ["R-fail-closed-context"], run: call("intune.device.wipe", { managedDeviceId: ALEX_DEVICE }) },
   { name: "ticket.get has no execution target", rules: ["R-fail-closed-context"], run: call("ticket.get", { ticketId: "FAKE-TCK-1" }) },
   {
     name: "operation without an adapter",
@@ -215,7 +216,7 @@ for (const c of CASES) {
 
 test("[SEC-12] a wipe that needs approval is REQUIRE_APPROVAL: pending record, no grant, no adapter call", async () => {
   const { world, adapterCalls, signCalls } = buildProofWorld({});
-  const r = await world.call("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+  const r = await world.call("intune.device.wipe", wipeArgs(ALEX_DEVICE));
   assert.equal(r.decision, "REQUIRE_APPROVAL");
   assert.equal(adapterCalls.length, 0);
   assert.equal(signCalls.length, 0);
@@ -226,7 +227,7 @@ test("[SEC-12] a wipe that needs approval is REQUIRE_APPROVAL: pending record, n
 test("[SEC-12] approval store failures give BLOCK, no pending result, no adapter call, no grant", async () => {
   for (const mode of ["reject", "throw", "hang", "store-error"] as const) {
     const { world, adapterCalls, signCalls } = buildProofWorld({ approvals: mode });
-    const r = await world.call("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+    const r = await world.call("intune.device.wipe", wipeArgs(ALEX_DEVICE));
     assert.equal(r.decision, "BLOCK", mode);
     assert.equal(adapterCalls.length, 0, mode);
     assert.equal(signCalls.length, 0, mode);
@@ -358,7 +359,7 @@ test("[SEC-12] replay, sequential: a blocked request resubmitted stays blocked a
 
 test("[SEC-12] replay, sequential: a REQUIRE_APPROVAL request resubmitted creates one approval record", async () => {
   const { world, adapterCalls } = buildProofWorld({});
-  const req = world.request("intune.device.wipe", { managedDeviceId: ALEX_DEVICE });
+  const req = world.request("intune.device.wipe", wipeArgs(ALEX_DEVICE));
   const first = await world.pipeline.handle(req);
   const second = await world.pipeline.handle(req);
   assert.equal(first.decision, "REQUIRE_APPROVAL");

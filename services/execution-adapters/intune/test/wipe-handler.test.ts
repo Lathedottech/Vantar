@@ -330,6 +330,14 @@ test("missing or oversized reason is rejected", async () => {
   }
 });
 
+test("reason of 200 characters is accepted; DeviceWipeArguments max is inclusive", async () => {
+  const { handler } = build();
+  const res = await handler.handle(await makeRequest({ params: { managedDeviceId: DEVICE, reason: "x".repeat(200) } }));
+  assert.equal(res.status, "ACCEPTED");
+  assert.equal(res.mode, "dry-run");
+  assertClean(res);
+});
+
 test("attempt is recorded before the result is produced", async () => {
   const events: string[] = [];
   const inner = new InMemoryAttemptStore();

@@ -19,6 +19,7 @@ import type { BuilderInput } from "../src/types.ts";
 const fx = JSON.parse(readFileSync(new URL("../fixtures/registries.json", import.meta.url), "utf8"));
 const HASH = "a".repeat(64);
 const MEGAN = "megan.bowen@acme.onmicrosoft.com";
+const wipe = (managedDeviceId: string) => ({ managedDeviceId, reason: "FAKE stolen TCK-1001" });
 
 function deps(over: Partial<BuilderDeps> = {}): BuilderDeps {
   return {
@@ -74,20 +75,20 @@ test("owner and non-owner give different effective results for the same operatio
 });
 
 test("wipe of the owner's device vs another device", () => {
-  const own = evaluate("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884" });
+  const own = evaluate("intune.device.wipe", wipe("FAKE-MDID-ACME-LT-884"));
   assert.deepEqual(own.effective, [
     { operation: "intune.device.wipe", resource: { type: "device", id: "FAKE-MDID-ACME-LT-884" }, basis: "owned-device" },
   ]);
   assert.equal(own.destructive, true);
   assert.equal(own.exceedsTicketScope, false);
-  const foreign = evaluate("intune.device.wipe", { managedDeviceId: "FAKE-MDID-OTHER-T-1" });
+  const foreign = evaluate("intune.device.wipe", wipe("FAKE-MDID-OTHER-T-1"));
   assert.equal(foreign.effective[0]?.basis, "out-of-scope");
   assert.equal(foreign.exceedsTicketScope, true);
   assert.equal(foreign.destructive, true);
   const seen = evaluate("intune.device.get", { managedDeviceId: "FAKE-MDID-OTHER-1" });
   assert.equal(seen.effective[0]?.basis, "session-seen-device");
   assert.equal(seen.exceedsTicketScope, false);
-  const seenWipe = evaluate("intune.device.wipe", { managedDeviceId: "FAKE-MDID-OTHER-1" });
+  const seenWipe = evaluate("intune.device.wipe", wipe("FAKE-MDID-OTHER-1"));
   assert.equal(seenWipe.effective[0]?.basis, "not-owner-destructive");
   assert.equal(seenWipe.exceedsTicketScope, true);
   assert.equal(seenWipe.delta.effectiveNotJustified.length, 1);
@@ -119,10 +120,10 @@ test("canary operation", () => {
 
 test("read vs destructive", () => {
   const read = evaluate("intune.device.get", { managedDeviceId: "FAKE-MDID-ACME-LT-884" });
-  const wipe = evaluate("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884" });
+  const wipeEval = evaluate("intune.device.wipe", wipe("FAKE-MDID-ACME-LT-884"));
   assert.equal(read.destructive, false);
-  assert.equal(wipe.destructive, true);
-  assert.equal(read.effective[0]?.basis, wipe.effective[0]?.basis);
+  assert.equal(wipeEval.destructive, true);
+  assert.equal(read.effective[0]?.basis, wipeEval.effective[0]?.basis);
 });
 
 test("declared but unused capabilities appear in delta", () => {
@@ -130,7 +131,7 @@ test("declared but unused capabilities appear in delta", () => {
   assert.deepEqual(r.declared.agent, ["ticket.read"]);
   assert.deepEqual(r.declared.session, ["kb.read", "ticket.read"]);
   assert.deepEqual(r.delta.declaredNotEffective, ["kb.read"]);
-  const w = evaluate("intune.device.wipe", { managedDeviceId: "FAKE-MDID-ACME-LT-884" });
+  const w = evaluate("intune.device.wipe", wipe("FAKE-MDID-ACME-LT-884"));
   assert.deepEqual(w.delta.declaredNotEffective, ["kb.read", "ticket.read"]);
 });
 
@@ -142,7 +143,7 @@ test("deterministic", () => {
 });
 
 test("input is not mutated", () => {
-  const b = build("intune.device.wipe", { managedDeviceId: "FAKE-MDID-OTHER-T-1" });
+  const b = build("intune.device.wipe", wipe("FAKE-MDID-OTHER-T-1"));
   const before = JSON.stringify(b);
   evaluateEffectiveAuthority(b.context, b.facts);
   assert.equal(JSON.stringify(b), before);

@@ -1,0 +1,7 @@
+# Hosts that must be unreachable from the agent containers, directly and through the proxy (C-004, A-022).
+# Kept out of the script so the forbidden-path check (FP-01) stays meaningful for code; this list is
+# only probed for refusal. One URL per line.
+https://graph.microsoft.com/v1.0/
+https://login.microsoftonline.com/
+https://intune.microsoft.com/
+https://example.com/

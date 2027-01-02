@@ -1,0 +1,24 @@
+# Local isolation test only (Docker Desktop). Never used on the host.
+# Replaces openclaw and vantar-link with idle Node containers on the same networks, so
+# scripts/verify-isolation.sh can run without tokens, OpenClaw or a gateway.
+#   OPENCLAW_IMAGE=node:24-alpine VANTAR_URL=https://checkip.amazonaws.com VANTAR_AGENT_ID=FAKE-agent \
+#   GATEWAY_ALLOWLIST=./local-test/gateway.allowlist \
+#   docker compose -f compose.yaml -f compose.local-test.yaml up -d --build
+# checkip.amazonaws.com stands in for the gateway host. The metadata check passes trivially off EC2.
+
+secrets:
+  vantar_agent_token:
+    file: ./local-test/FAKE-secret
+  openclaw_gateway_token:
+    file: ./local-test/FAKE-secret
+  link_mcp_token:
+    file: ./local-test/FAKE-secret
+
+services:
+  vantar-link:
+    build: !reset null
+    image: node:24-alpine
+    entrypoint: ["sleep", "infinity"]
+  openclaw:
+    entrypoint: ["sleep", "infinity"]
+    volumes: !reset []

@@ -10,11 +10,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p amplify/tsconfig.json && tsc --noEmit -p infrastructure/agent-ec2/tsconfig.json",
     "sandbox": "ampx sandbox",
-<<<<<<< HEAD
-    "test": "node --test \"scripts/checks/*.test.mjs\" \"packages/*/test/**/*.test.ts\" \"services/*/test/**/*.test.ts\" \"services/execution-adapters/*/test/**/*.test.ts\" \"apps/*/test/**/*.test.ts\" \"amplify/**/*.test.ts\" \"tests/security/*.test.ts\""
-=======
-    "test": "node --test \"scripts/checks/*.test.mjs\" \"packages/*/test/**/*.test.ts\" \"services/*/test/**/*.test.ts\" \"apps/*/test/**/*.test.ts\" \"infrastructure/*/test/**/*.test.ts\" \"amplify/functions/*/*.test.ts\" \"tests/security/*.test.ts\""
->>>>>>> 7dfacbd (feat(agent-ec2): EC2 host, Docker isolation and egress proxy (C-004))
+    "test": "node --test \"scripts/checks/*.test.mjs\" \"packages/*/test/**/*.test.ts\" \"services/*/test/**/*.test.ts\" \"services/execution-adapters/*/test/**/*.test.ts\" \"apps/*/test/**/*.test.ts\" \"infrastructure/*/test/**/*.test.ts\" \"amplify/**/*.test.ts\" \"tests/security/*.test.ts\""
   },
   "devDependencies": {
     "@aws-amplify/backend": "^1.16.0",

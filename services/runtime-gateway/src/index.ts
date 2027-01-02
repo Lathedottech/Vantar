@@ -10,3 +10,17 @@ export { createCountingStubAdapter, APPROVAL_REQUIRED_OPERATIONS, DEFAULT_STUB_R
 export type { CountingStubAdapter, StubAdapterOptions } from "./stub-adapters.ts";
 export { parseToolCallRequest, isAdapterRequest, isAdapterResponse, isVantarToolResult } from "./shapes.ts";
 export { TimeoutError, withTimeout } from "./timeout.ts";
+export { createApprovedExecution, createInMemoryApprovalStateStore, APPROVER_ROLE } from "./approved-execution.ts";
+export type {
+  ApprovalExecutionOutcome,
+  ApprovalRecord,
+  ApprovalStateStore,
+  ApprovalStatus,
+  ApprovedExecution,
+  ApprovedExecutionDeps,
+  ClaimResult,
+  FinishStatus,
+  InMemoryApprovalStateStore,
+  RequestSnapshot,
+  RequestSnapshotSource,
+} from "./approved-execution.ts";

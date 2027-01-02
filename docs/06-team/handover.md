@@ -97,3 +97,14 @@ Follow-ups recorded in PR comments that are not done yet:
 ## 8. Review checklist for every security-critical PR
 
 Authority never from the agent; tenant only from ticket record, agent registration and verified registries; fail closed on every error; no secrets or tokens in logs or errors; constant-time comparisons for secrets; strict input validation with exact string matching; least-privilege IAM and KMS key policies; audit written before execution; single use for grants and approvals; tests for every rejection path. Full list: `docs/06-team/security-acceptance-criteria.md` (PR #48).
+
+## 9. Update after the last session
+
+- All open PRs were brought up to date with `main` (no conflicts, CI green on all).
+- Warning: `main` currently contains the FIRST, unreviewed version of `packages/graph-auth` (it came in with #49, which was stacked on #47). The reviewed version with the fixes (path bound to the grant, token claim checks, deadlines, retry rules) is only in #47. Merge #47 before anything uses graph-auth.
+- #56 (A-042) now has its independent review: approve with follow-ups. Open items, in this order:
+  1. Bind the snapshot `toolId` into the approval digest and require `ruleIds` (B-032 must store both with the approval).
+  2. A durable approval store must make the claim a conditional status or version transition that also checks `expiresAt`; write a store contract test that B-032 must pass.
+  3. Adapters must honor the abort signal; add a test with an adapter that finishes after the timeout.
+  4. Separation of duties: take `approverIdentity` from the authenticated session only.
+- Suggested first work for the next assistant: merge order from section 4, then the A-042 follow-ups above, then wire `loadPolicyFiles`, capability composition, the `effectiveAuthority` audit field and the key ring into the gateway, then the wipe `reason` contract change so UC-02 runs end to end in dry-run.

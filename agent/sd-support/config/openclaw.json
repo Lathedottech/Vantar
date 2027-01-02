@@ -1,0 +1,77 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "lan",
+    "port": 18789,
+    "auth": { "mode": "token", "token": "${OPENCLAW_GATEWAY_TOKEN}" },
+    "http": { "endpoints": { "chatCompletions": { "enabled": true } } }
+  },
+  "update": { "checkOnStart": false, "auto": { "enabled": false } },
+  "telemetry": { "enabled": false },
+  "diagnostics": { "otel": { "enabled": false } },
+  "plugins": {
+    "allow": ["amazon-bedrock"],
+    "slots": { "memory": "none" },
+    "entries": {
+      "memory-core": { "enabled": false },
+      "amazon-bedrock": { "enabled": true, "config": { "discovery": { "enabled": false } } }
+    }
+  },
+  "models": {
+    "mode": "replace",
+    "providers": {
+      "amazon-bedrock": {
+        "baseUrl": "https://bedrock-runtime.eu-central-1.amazonaws.com",
+        "api": "bedrock-converse-stream",
+        "auth": "aws-sdk",
+        "request": { "proxy": { "mode": "env-proxy" } },
+        "models": [
+          {
+            "id": "eu.anthropic.claude-haiku-5-5",
+            "name": "Claude Haiku 5.5 (Bedrock EU)",
+            "reasoning": false,
+            "input": ["text"],
+            "contextWindow": 200000,
+            "maxTokens": 1024,
+            "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+          },
+          {
+            "id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "name": "Claude Haiku 4.5 (Bedrock EU, interim)",
+            "reasoning": false,
+            "input": ["text"],
+            "contextWindow": 200000,
+            "maxTokens": 1024,
+            "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": { "primary": "amazon-bedrock/eu.anthropic.claude-haiku-4-5-20251001-v1:0" },
+      "workspace": "/opt/claw/workspace",
+      "skipBootstrap": true,
+      "skills": ["sd-support"]
+    }
+  },
+  "skills": { "allowBundled": [] },
+  "tools": {
+    "profile": "minimal",
+    "alsoAllow": ["bundle-mcp"],
+    "toolSearch": false,
+    "deny": ["group:openclaw"]
+  },
+  "mcp": {
+    "servers": {
+      "vantar": {
+        "url": "http://vantar-link:8790/mcp",
+        "transport": "streamable-http",
+        "headers": { "Authorization": "Bearer ${LINK_MCP_TOKEN}" },
+        "connectionTimeoutMs": 3000,
+        "requestTimeoutMs": 10000
+      }
+    }
+  }
+}

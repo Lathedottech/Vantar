@@ -1,0 +1,38 @@
+# Local C-007 chain test only (Docker Desktop). Never used on the host.
+# Real OpenClaw image (C-007) + real vantar-link (C-006) + the C-006 fake Vantar (real session
+# service and C-029 MCP handler, scripted pipeline) + FAKE Bedrock keys. Shows that OpenClaw starts
+# hardened, reaches the Vantar tools only through vantar-link, and sends model calls to Bedrock
+# only through the egress proxy. The model call itself fails at AWS because the keys are fake.
+#   GATEWAY_ALLOWLIST=./local-test/gateway.allowlist BEDROCK_CREDENTIALS_DIR=./local-test/bedrock \
+#   docker compose -f compose.yaml -f compose.local-c007.yaml up -d --build -V
+
+secrets:
+  vantar_agent_token:
+    file: ./local-test/shared/vantar_agent_token
+  openclaw_gateway_token:
+    file: ./local-test/FAKE-secret
+  link_mcp_token:
+    file: ./local-test/FAKE-link-secret
+
+services:
+  fake-vantar:
+    image: node:24-alpine
+    working_dir: /repo
+    command: ["node", "tests/integration/agent-host/c006-fake-vantar.ts", "/shared"]
+    networks:
+      agent_internal:
+        ipv4_address: 172.30.10.20
+    volumes:
+      - ../../..:/repo:ro
+      - ./local-test/shared:/shared
+
+  vantar-link:
+    depends_on:
+      fake-vantar:
+        condition: service_started
+    environment:
+      VANTAR_URL: http://fake-vantar:3333
+      VANTAR_ALLOW_HTTP: "true"
+      VANTAR_AGENT_ID: claw-sd-01
+      NO_PROXY: openclaw,fake-vantar
+      LINK_POLL_SECONDS: "5"

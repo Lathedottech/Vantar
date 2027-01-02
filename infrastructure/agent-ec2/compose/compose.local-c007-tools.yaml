@@ -1,0 +1,20 @@
+# Local C-007 tool-exposure test only, layered on compose.local-c007.yaml. Adds the C-006 fake model
+# and points OpenClaw at the generated test config (real config with only the model provider swapped).
+#   node local-test/make-c007-test-config.mjs
+#   docker compose -f compose.yaml -f compose.local-c007.yaml -f compose.local-c007-tools.yaml up -d -V
+services:
+  fake-model:
+    image: node:24-alpine
+    command: ["node", "/repo/tests/integration/agent-host/c006-fake-model.mjs"]
+    networks:
+      agent_internal:
+        ipv4_address: 172.30.10.21
+    volumes:
+      - ../../..:/repo:ro
+  openclaw:
+    depends_on: [egress-proxy, fake-model]
+    environment:
+      OPENCLAW_CONFIG_PATH: /opt/claw-test/openclaw.test.json
+      NO_PROXY: vantar-link,fake-model,localhost,127.0.0.1
+    volumes:
+      - ./local-test/shared/openclaw.test.json:/opt/claw-test/openclaw.test.json:ro

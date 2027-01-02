@@ -1,0 +1,9 @@
+{
+  "_note": "Copy locally to registries.verified.json (gitignored). Fill from the private A-009 note. Empty arrays fail verified load on purpose. Never put real ids in git.",
+  "source": "a-009",
+  "verifiedAt": "1970-01-01T00:00:00Z",
+  "users": [],
+  "agents": [],
+  "protectedIdentities": [],
+  "testDevices": []
+}

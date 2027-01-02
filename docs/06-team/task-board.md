@@ -27,7 +27,7 @@ Start these first. They have no dependencies. Tasks with a bold id in the Needs 
 
 | Person | Start now | Unlocked next |
 |---|---|---|
-| **A** | [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design), [A-056](team-a-tasks.md#a-056--security-acceptance-criteria-and-review-of-delegated-work) | [A-004](team-a-tasks.md#a-004--execution-authorization-approval-and-audit-contracts-release-v01), [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) (after the tasks on the left) |
+| **A** | Owner: enroll the test VM after issue #55 (A-009 external). Merge A-009 verification record. | [A-023](team-a-tasks.md#a-023--entra-registrations-consent-and-credential-loading) after **B-011** and owner secrets |
 | **B** | [B-003](team-b-tasks.md#b-003--amplify-plan-region-and-budget), [B-001](team-b-tasks.md#b-001--repository-ci-and-forbidden-path-checks), [B-005](team-b-tasks.md#b-005--amplify-skill-evidence-capture), [B-029](team-b-tasks.md#b-029--judging-criteria-and-submission-checklist) | [B-004](team-b-tasks.md#b-004--amplify-gen-2-scaffold-cognito-and-public-url) (after the tasks on the left) |
 | **C** | [C-001](team-c-tasks.md#c-001--openclaw-feasibility-spike) (finish), [C-014](team-c-tasks.md#c-014--tool-definitions-and-manifest), [C-006](team-c-tasks.md#c-006--vantar-link-sessions-forwarding-and-lifecycle) (A-003 and A-013 are done) | [C-029](team-c-tasks.md#c-029--mcp-server-protocol-surface) (after C-014); [C-002](team-c-tasks.md#c-002--bedrock-model-and-knowledge-base-source), [C-004](team-c-tasks.md#c-004--ec2-host-docker-isolation-and-egress-proxy) (after **B-003**) |
 
@@ -47,7 +47,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [A-003](team-a-tasks.md#a-003--core-and-gateway-contracts) | Core and gateway contracts | P0 | L | - | DONE |
 | [A-004](team-a-tasks.md#a-004--execution-authorization-approval-and-audit-contracts-release-v01) | Execution authorization, approval and audit contracts, release v0.1 | P0 | L | A-003 | IN_PROGRESS |
 | [A-007](team-a-tasks.md#a-007--policy-format-and-engine-decision) | Policy format and engine decision | P0 | M | A-003 | DONE |
-| [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design) | Microsoft tenant verification and integration design | P0 | M | - | NOT_STARTED |
+| [A-009](team-a-tasks.md#a-009--microsoft-tenant-verification-and-integration-design) | Microsoft tenant verification and integration design | P0 | M | - | REVIEW |
 | | **Phase 1: Core runtime** | | | | |
 | [A-013](team-a-tasks.md#a-013--agent-identity-and-ticket-bound-sessions) | Agent identity and ticket-bound sessions | P0 | L | A-003 | DONE |
 | [A-015](team-a-tasks.md#a-015--authority-context-and-protected-resource-resolution) | Authority Context and protected resource resolution | P0 | L | A-003, A-013 | DONE |
@@ -73,7 +73,7 @@ Columns: Pri = priority. Size: S, M, L. Needs = tasks that must be done first (*
 | [A-052](team-a-tasks.md#a-052--blocked-never-executes-proof-and-fault-injection) | Blocked-never-executes proof and fault injection | P0 | L | A-019, **B-033** | NOT_STARTED |
 | [A-054](team-a-tasks.md#a-054--final-integration-policy-freeze-and-technical-review) | Final integration, policy freeze and technical review | P0 | M | A-052, **C-025**, **B-028** | NOT_STARTED |
 
-Not in the MVP: [A-031](team-a-tasks.md#a-031--intune-wipe-handler-live-execution) (optional, M).
+Not in the MVP: [A-031](team-a-tasks.md#a-031--intune-wipe-handler-live-execution) (optional, M; A-009 chose labeled dry-run, live stays disabled).
 
 ## 4. Team B : Fullstack and AWS
 

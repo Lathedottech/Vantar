@@ -9,6 +9,10 @@ coverage/
 .env.*
 !.env.example
 
+# Local verified Microsoft registries (A-009). Real ids never go in git.
+**/registries.verified.json
+**/registries.local.json
+
 # Keys and certificates
 *.pem
 *.key
